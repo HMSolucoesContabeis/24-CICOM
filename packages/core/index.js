@@ -12,6 +12,7 @@ export const states = [
 export const fleet = ["Em operação", "Em manutenção", "Indisponível"];
 export function allowed(role, action, status) {
   if (action === "schedule") return FEATURES.schedule && role === roles[0];
+  if (action === "editVehicle") return role === roles[0];
   if (action === "read") return roles.includes(role);
   if (action === "review") return roles.slice(0, 2).includes(role);
   if (action === "vehicle" || action === "update")
@@ -61,6 +62,23 @@ function field(s, required = true) {
     throw Error("Confira os campos obrigatórios.");
   return s.trim();
 }
+function vehicleFields(db, cmd, current) {
+  const identification = field(cmd.identification ?? "", false);
+  if (
+    identification &&
+    db.vehicles.some(
+      (v) =>
+        v !== current &&
+        v.identification?.toUpperCase() === identification.toUpperCase(),
+    )
+  )
+    throw Error("Identificação já cadastrada.");
+  return {
+    identification,
+    model: field(cmd.model, false),
+    notes: field(cmd.notes, false),
+  };
+}
 export function change(db, cmd, user) {
   const { action, status, id } = cmd;
   if (!allowed(user.role, action, status)) throw Error("Acesso negado");
@@ -77,11 +95,37 @@ export function change(db, cmd, user) {
       prefix,
       id: prefix,
       date,
-      model: field(cmd.model, false),
-      notes: field(cmd.notes, false),
+      ...vehicleFields(db, cmd),
       status: fleet[0],
     });
     Object.assign(event, { prefix, id: prefix, status: "Cadastro de viatura" });
+  } else if (action === "editVehicle") {
+    const vehicle = db.vehicles.find((v) => v.id === id);
+    if (!vehicle) throw Error("Viatura não encontrada.");
+    if (cmd.version !== String(vehicle.version ?? 0))
+      throw Error(
+        "Cadastro alterado em outra aba. Atualize a página antes de editar.",
+      );
+    const values = vehicleFields(db, cmd, vehicle);
+    const labels = {
+      identification: "Identificação",
+      model: "Modelo",
+      notes: "Observações",
+    };
+    const changes = Object.keys(values)
+      .filter((k) => (vehicle[k] ?? "") !== values[k])
+      .map((k) => ({
+        label: labels[k],
+        before: vehicle[k] ?? "",
+        after: values[k],
+      }));
+    if (!changes.length) throw Error("Nenhuma alteração para salvar.");
+    Object.assign(vehicle, values, { version: (vehicle.version ?? 0) + 1 });
+    Object.assign(event, {
+      prefix: vehicle.prefix,
+      status: "Cadastro atualizado",
+      changes,
+    });
   } else if (action === "review") {
     const check = db.checks.find((c) => c.id === id);
     if (check?.status !== "Pendente") throw Error("Conferência indisponível");

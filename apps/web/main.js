@@ -116,7 +116,7 @@ function results() {
       [
         "Viatura",
         ...(vehicle
-          ? ["Modelo", "Observações"]
+          ? ["Identificação", "Modelo", "Observações"]
           : check
             ? ["Envio", "Motorista", "Possível defeito"]
             : ["Registro", "Categoria", "Problema"]),
@@ -126,7 +126,7 @@ function results() {
       filtered.map((r) => [
         esc(r.prefix),
         ...(vehicle
-          ? [esc(r.model) || "—", esc(r.notes)]
+          ? [esc(r.identification) || "—", esc(r.model) || "—", esc(r.notes)]
           : check
             ? [stamp(r.date), esc(r.driver), esc(r.issue) || "—"]
             : [
@@ -160,23 +160,51 @@ function render() {
   if ($("#filters")) results();
   icons();
 }
+dialog.addEventListener("close", () => {
+  if (!dialog.open) dialog.replaceChildren();
+});
 function modal(title, content) {
   dialog.innerHTML = `<h2 id="title">${esc(title)}<button aria-label="Fechar" id="close">${icon("x")}</button></h2><div class="body">${content}<p role="alert"></p></div>`;
   icons();
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
 }
 const save = (action, id, fields, text) =>
   `<form id="save" data-action="${action}" data-id="${esc(id)}">${fields}<button class="primary">${text}</button></form>`;
-function detail(r, type) {
+function vehicleForm(v) {
+  const editing = Boolean(v);
+  modal(
+    editing ? "Editar · " + v.prefix : "Nova viatura",
+    save(
+      editing ? "editVehicle" : "vehicle",
+      v?.id ?? "",
+      (editing
+        ? `<input type="hidden" name="version" value="${esc(v.version ?? 0)}">`
+        : input("prefix", "Prefixo", "", "text", true)) +
+        input("identification", "Identificação interna", v?.identification) +
+        input("model", "Modelo", v?.model) +
+        input("notes", "Observações", v?.notes) +
+        (editing
+          ? "<p>O prefixo e a situação operacional serão preservados.</p>"
+          : "<p>Situação inicial em operação. Use somente dados fictícios na demonstração.</p>"),
+      editing ? "Confirmar alterações" : "Confirmar cadastro",
+    ) + (editing ? `<button data-return="${esc(v.id)}">Cancelar</button>` : ""),
+  );
+  $("#save input:not([type=hidden])").focus();
+}
+function detail(r, type, back) {
   const events = db.log.filter((e) =>
     type === 1 ? e.prefix === r.prefix : e.id === r.id,
   );
   let html = badge(r.status) + details([["Registro", stamp(r.date)]]);
   if (type === 1) {
     html += details([
+      ["Identificação", r.identification],
       ["Modelo", r.model],
       ["Observações", r.notes],
     ]);
+    if (allowed(user.role, "editVehicle"))
+      html += `<button class="primary" data-edit="${esc(r.id)}">Editar cadastro</button>`;
     for (const [label, data] of [
       ["Checklists", db.checks],
       ["Defeitos e manutenção", db.faults],
@@ -184,13 +212,14 @@ function detail(r, type) {
       html +=
         `<h3>${label}</h3>` +
         table(
-          ["Data", "Registro", "Situação"],
+          ["Data", "Registro", "Situação", "Detalhes"],
           data
             .filter((c) => c.prefix === r.prefix)
             .map((c) => [
               stamp(c.date),
               esc(c.issue || c.driver),
               badge(c.status),
+              `<button data-record="${esc(c.id)}" data-kind="${data === db.checks ? 2 : 5}" data-parent="${esc(r.id)}">Abrir</button>`,
             ]),
         );
   } else if ([2, 4].includes(type)) {
@@ -229,6 +258,9 @@ function detail(r, type) {
         "Confirmar alteração",
       );
   }
+  if (back)
+    html =
+      `<button data-return="${esc(back)}">← Voltar à viatura</button>` + html;
   modal(r.prefix, html + "<h3>Histórico de alterações</h3>" + timeline(events));
 }
 async function load() {
@@ -281,19 +313,24 @@ document.addEventListener("click", (e) => {
         '<button data-go="8">Configurações</button>',
     );
   if (b.id === "close") dialog.close();
-  if (b.id === "add")
-    modal(
-      "Nova viatura",
-      save(
-        "vehicle",
-        "",
-        input("prefix", "Prefixo", "", "text", true) +
-          input("model", "Modelo") +
-          input("notes", "Observações") +
-          "<p>Situação inicial em operação. Use somente dados fictícios na demonstração.</p>",
-        "Confirmar cadastro",
-      ),
+  if (b.id === "add") vehicleForm();
+  if (b.dataset.edit)
+    vehicleForm(db.vehicles.find((v) => v.id === b.dataset.edit));
+  if (b.dataset.return)
+    detail(
+      db.vehicles.find((v) => v.id === b.dataset.return),
+      1,
     );
+  if (b.dataset.record) {
+    const kind = Number(b.dataset.kind);
+    detail(
+      (kind === 2 ? db.checks : db.faults).find(
+        (r) => r.id === b.dataset.record,
+      ),
+      kind,
+      b.dataset.parent,
+    );
+  }
   if (b.id === "print") window.print();
   if (fault)
     detail(
@@ -341,7 +378,13 @@ document.addEventListener("submit", async (e) => {
     });
     db = data;
     dialog.close();
-    render();
+    if (form.dataset.action === "editVehicle") {
+      results();
+      detail(
+        db.vehicles.find((v) => v.id === form.dataset.id),
+        1,
+      );
+    } else render();
     clearTimeout(timer);
     $("#toast").textContent = "Registro salvo com sucesso";
     timer = setTimeout(() => ($("#toast").textContent = ""), 3000);

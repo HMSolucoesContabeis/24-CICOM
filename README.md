@@ -31,3 +31,6 @@ Não implantar em produção. Os cinco arquivos legados citados no plano não es
 ## Validação local
 
 A suíte verifica 8 módulos em 7 larguras, pesquisa, recorrência, cadastro, armazenamento, escape de HTML, conferência e mudança de situação. Testes Node verificam duplicidade por ID, preservação de respostas, escopo de perfis, agenda e recusa do backend com serviços simulados. Não houve teste com Workspace real nem certificação WCAG.
+
+### Ficha de viatura
+Em Viaturas, use Abrir para acessar o histórico e os registros vinculados. Administradores podem editar a identificação interna opcional e única, modelo e observações. O prefixo é a chave de vínculo e permanece fixo. O histórico registra valores anteriores e novos. A versão do cadastro detecta edições desatualizadas ao salvar na demonstração. O armazenamento local não oferece transações entre abas.

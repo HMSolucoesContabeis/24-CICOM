@@ -82,3 +82,38 @@ test("Apps Script sem autenticação, sem permissão e sem integração", () => 
     !readFileSync("dist/gas/Index.html", "utf8").includes("Condutor fictício"),
   );
 });
+test("edição autorizada, auditável e sem alteração de situação ou prefixo", () => {
+  const db = seed(),
+    v = db.vehicles[0],
+    prior = { ...v },
+    user = { role: roles[0], name: "Demo" };
+  const cmd = {
+    action: "editVehicle",
+    id: v.id,
+    version: "0",
+    prefix: "OUTRO",
+    status: "Indisponível",
+    model: "Novo",
+    notes: "Teste",
+    identification: "ABC",
+  };
+  for (const role of roles.slice(1))
+    assert.throws(() => change(db, cmd, { role }), /negado/);
+  change(db, cmd, user);
+  assert.equal(v.prefix, prior.prefix);
+  assert.equal(v.status, prior.status);
+  assert.equal(
+    db.log[0].changes.find((x) => x.label === "Modelo").before,
+    prior.model,
+  );
+  assert.throws(() => change(db, cmd, user), /outra aba/);
+  assert.throws(
+    () =>
+      change(
+        db,
+        { ...cmd, id: db.vehicles[1].id, identification: "abc" },
+        user,
+      ),
+    /já cadastrada/,
+  );
+});

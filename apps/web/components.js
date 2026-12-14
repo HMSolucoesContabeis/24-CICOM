@@ -106,6 +106,6 @@ export const timeline = (rows) =>
   rows
     .map(
       (r) =>
-        `<article><div><strong>${esc(r.prefix)}</strong> · ${esc(r.status)}<small>${r.note ? esc(r.note) + " · " : ""}${esc(r.user)}</small></div><time>${stamp(r.date)}</time></article>`,
+        `<article><div><strong>${esc(r.prefix)}</strong> · ${esc(r.status)}<small>${r.note ? esc(r.note) + " · " : ""}${esc(r.user)}</small>${(r.changes || []).map((c) => `<small>${esc(c.label)} · ${esc(c.before || "—")} → ${esc(c.after || "—")}</small>`).join("")}</div><time>${stamp(r.date)}</time></article>`,
     )
     .join("") || empty;

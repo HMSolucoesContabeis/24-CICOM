@@ -133,14 +133,14 @@ test("fluxos de administração e responsividade", async (t) => {
   const column = p.locator(".columns button").first();
   const count = Number(await column.locator("b").textContent());
   await column.click();
-  assert.equal(await p.locator("tbody tr").count(), count);
+  assert.equal(await p.locator("#results tbody tr").count(), count);
   assert.equal(
     await p.inputValue("[name=start]"),
     await p.inputValue("[name=end]"),
   );
   await nav(0);
   await p.click('[data-repeat="sim"]');
-  assert.equal(await p.locator("tbody tr").count(), 1);
+  assert.equal(await p.locator("#results tbody tr").count(), 1);
   await nav(1);
   await p.fill("[name=q]", "xxxx");
   await p.waitForSelector(".empty");
@@ -156,12 +156,24 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.reload();
   await nav(1);
   await p.fill("[name=q]", "TESTE-01");
-  assert.equal(await p.locator("tbody tr").count(), 1);
+  assert.equal(await p.locator("#results tbody tr").count(), 1);
+  await p.click("td button");
+  await p.click("[data-edit]");
+  await p.fill("[name=identification]", "INTERNO-01");
+  await p.click("#save button");
+  await p.waitForSelector("dialog article");
+  assert.match(await p.innerText("dialog article"), /INTERNO-01/);
+  await p.click("#close");
+  await p.fill("[name=q]", "DEMO-01");
+  await p.locator("td button").first().click();
+  await p.locator("[data-record]").first().click();
+  await p.click("[data-return]");
+  await p.click("#close");
   await nav(4);
-  assert.equal(await p.locator("tbody tr").count(), 5);
+  assert.equal(await p.locator("#results tbody tr").count(), 5);
   await p.locator("td button").first().click();
   await p.click("#save button");
-  assert.equal(await p.locator("tbody tr").count(), 4);
+  assert.equal(await p.locator("#results tbody tr").count(), 4);
   await nav(6);
   await p.locator("td button").first().click();
   await p.fill("[name=note]", "teste");
