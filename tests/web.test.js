@@ -45,6 +45,28 @@ test("fluxos de administração e responsividade", async (t) => {
       "rgb(20, 45, 76)",
     );
   }
+  const menu = p.locator("#menu");
+  const sidebar = p.locator("aside");
+  for (const width of [1440, 1024, 390]) {
+    await p.setViewportSize({ width, height: 450 });
+    const position = await menu.boundingBox();
+    if (width <= 960) await menu.click();
+    assert.deepEqual(await menu.boundingBox(), position);
+    assert(
+      await sidebar.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        return (
+          el.scrollTop > 0 && getComputedStyle(el).scrollbarWidth === "none"
+        );
+      }),
+    );
+    await menu.click();
+    assert.deepEqual(await menu.boundingBox(), position);
+    if (width > 960) {
+      await menu.click();
+      assert.deepEqual(await menu.boundingBox(), position);
+    }
+  }
   const nav = (i) => p.click('nav [data-go="' + i + '"]');
   assert(await p.isDisabled('nav [data-go="3"]'));
   for (const width of [2560, 1920, 1366, 1024, 768, 390, 320]) {
