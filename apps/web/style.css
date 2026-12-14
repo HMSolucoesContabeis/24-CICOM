@@ -587,18 +587,122 @@ dialog {
   width: min(94%, 590px);
   color: var(--text-secondary);
   max-height: 88vh;
+  max-height: 88dvh;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  scroll-padding-top: 72px;
+}
+dialog::-webkit-scrollbar {
+  display: none;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog #title {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: 62px;
+  background: var(--secondary);
+  color: var(--surface);
+  padding: 8px var(--pad);
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-wrap: anywhere;
+}
+#close {
+  margin-left: auto;
+  color: inherit;
+  min-width: 40px;
+  min-height: 40px;
+  justify-content: center;
+}
+#close:hover:enabled {
+  background: var(--nav-active);
+}
+#close:focus-visible {
+  outline-color: white;
+}
+#close svg {
+  width: 20px;
+  height: 20px;
+}
+dialog h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 24px 0 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 550;
+}
+dialog h3 svg {
+  color: var(--primary);
+  width: 17px;
+}
+dialog .empty,
+dialog article {
+  margin: 0;
+  padding-inline-start: 0;
+  font-size: 13px;
+}
+dialog article {
+  padding-left: 18px;
+}
+dialog .notice {
+  background: var(--tint);
+  border-left: 3px solid var(--info);
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+dialog [role="alert"]:empty {
+  display: none;
+}
+dialog .badge + dl {
+  margin-top: 18px;
+}
+dialog dl {
+  margin: 0;
+  padding: 0;
+}
+dialog dl + dl {
+  margin-top: 18px;
+}
+dialog form[data-action="review"] {
+  padding: 6px 0 0;
+  gap: 16px;
+}
+dialog form[data-action="review"] button {
+  justify-self: end;
+  font-size: 13px;
+  padding: 10px 18px;
+}
+@media (max-width: 480px) {
+  dialog form[data-action="review"] button {
+    justify-self: stretch;
+  }
+  dialog dl {
+    grid-template-columns: 40% minmax(0, 1fr);
+  }
+  dialog dt {
+    font-size: 13px;
+  }
 }
 dialog::backdrop {
   background: #142d4c99;
 }
 .body {
-  padding: 22px;
+  padding: 22px var(--pad);
   overflow-wrap: anywhere;
 }
 dl {
   display: grid;
   grid-template-columns: 35% 1fr;
-  gap: 12px;
+  gap: 18px 12px;
+  align-items: baseline;
   padding: 10px 0;
 }
 dd {
@@ -610,12 +714,14 @@ dt {
 }
 .settings dl {
   padding: 18px;
-  row-gap: 18px;
-  align-items: baseline;
 }
-.settings dd:not(:first-of-type) {
+dd {
   font-size: 13px;
   line-height: 1.6;
+}
+.settings dd:first-of-type {
+  font-size: 14px;
+  line-height: 1.5;
 }
 dialog form {
   display: grid;

@@ -172,6 +172,25 @@ test("fluxos de administração e responsividade", async (t) => {
   await nav(4);
   assert.equal(await p.locator("#results tbody tr").count(), 5);
   await p.locator("td button").first().click();
+  for (const width of [390, 1280]) {
+    await p.setViewportSize({ width, height: 650 });
+    const panel = p.locator("dialog");
+    await panel.evaluate((el) => (el.scrollTop = 0));
+    const close = await p.locator("#close").boundingBox();
+    assert(
+      await panel.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        return (
+          el.scrollTop > 0 &&
+          el.scrollWidth === el.clientWidth &&
+          getComputedStyle(el).scrollbarWidth === "none" &&
+          getComputedStyle(el.querySelector("dd")).fontSize === "13px"
+        );
+      }),
+    );
+    assert.deepEqual(await p.locator("#close").boundingBox(), close);
+  }
+  await p.setViewportSize({ width: 1380, height: 950 });
   await p.fill("#save [name=note]", "Conferência teste 123");
   await p.click("#save button");
   assert.equal(await p.locator("#results tbody tr").count(), 4);

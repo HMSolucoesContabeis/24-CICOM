@@ -283,14 +283,14 @@ function detail(r, type, back) {
         ["Origem", r.source],
         ["Possível defeito", r.issue],
       ]) +
-      "<h3>Respostas originais</h3>" +
+      `<h3>${icon("clipboard-check")} Respostas originais</h3>` +
       details(
         Object.entries(r.original).map(([key, value]) => [
           key,
           value && typeof value === "object" ? JSON.stringify(value) : value,
         ]),
       ) +
-      "<h3>Conferência administrativa</h3>";
+      `<h3>${icon("check-circle-2")} Conferência administrativa</h3>`;
     if (r.review)
       html += details([
         ["Responsável", r.review.by],
@@ -301,7 +301,7 @@ function detail(r, type, back) {
       html += "<p>Responsável e horário não informados na origem.</p>";
     if (r.issue)
       html +=
-        "<p>A conferência mantém o relato para avaliação em Defeitos e preserva a situação da viatura.</p>";
+        '<p class="notice">O relato segue para avaliação em Defeitos. A conferência mantém a situação da viatura.</p>';
     if (r.status === "Conferido" && allowed(user.role, "reopen"))
       html +=
         "<details><summary>Reabrir conferência</summary>" +
@@ -345,7 +345,12 @@ function detail(r, type, back) {
   if (back)
     html =
       `<button data-return="${esc(back)}">← Voltar à viatura</button>` + html;
-  modal(r.prefix, html + "<h3>Histórico de alterações</h3>" + timeline(events));
+  modal(
+    r.prefix,
+    html +
+      `<h3>${icon("history")} Histórico de alterações</h3>` +
+      timeline(events),
+  );
 }
 async function load() {
   db = user = null;
