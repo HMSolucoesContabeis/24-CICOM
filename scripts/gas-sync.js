@@ -1,4 +1,3 @@
-// Run via npm so the repository's pinned clasp is on PATH.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -21,7 +20,15 @@ assert(["backup", "push"].includes(mode));
 const auth = resolve(".clasp-credentials/.clasprc.json");
 function clasp(args, cwd = process.cwd()) {
   const options = existsSync(auth) ? ["-A", auth] : [];
-  execFileSync("clasp", [...options, ...args], { cwd, stdio: "inherit" });
+  execFileSync(
+    process.execPath,
+    [
+      resolve("node_modules/@google/clasp/build/src/index.js"),
+      ...options,
+      ...args,
+    ],
+    { cwd, stdio: "inherit" },
+  );
 }
 
 function inventory(dir) {

@@ -13,7 +13,8 @@
     "pretest": "npm run build",
     "gas:status": "npm run build && clasp status",
     "gas:backup": "node scripts/gas-sync.js backup",
-    "gas:push": "npm test && node scripts/gas-sync.js push"
+    "gas:push": "npm test && node scripts/gas-sync.js push",
+    "gas:setup": "node scripts/gas-setup.js"
   },
   "devDependencies": {
     "@google/clasp": "3.4.1",

@@ -49,3 +49,11 @@ Autentique o CLASP pelo Google na máquina de desenvolvimento. Para limitar o co
 4. Para atualizar somente o código de desenvolvimento após revisão, use `npm run gas:push -- .gas-backups/NOME_DO_BACKUP`. O comando testa, verifica a integridade da cópia, refaz a leitura, interrompe em caso de mudança ou arquivo remoto ausente do build, executa `clasp push` e confere o resultado por novo pull. Evite edições simultâneas durante o envio. O Google não oferece uma trava entre a leitura e o push. Se a conferência final falhar, o envio pode já ter ocorrido. Revise a cópia mais recente antes de repetir.
 
 O comando direto `clasp push` usa o build existente e ignora as verificações do script. Não use envio forçado, implantação ou compartilhamento público. Para restaurar, compare uma nova cópia remota com a versão de referência e recupere os arquivos em uma área de trabalho separada antes de revisar e sincronizar.
+
+### Instalador para Windows
+
+Extraia todo o ZIP em uma pasta privada e local, fora de pastas sincronizadas. Execute `Instalar-Windows.cmd` na raiz. O instalador oferece Node.js LTS pelo WinGet se o Node estiver ausente, instala as dependências fixadas no lockfile e executa `npm run gas:setup`. Informe o ID do Apps Script quando solicitado. Se já houver .clasp.json, o programa reutiliza o vínculo.
+
+Confira a conta operacional no navegador padrão e autorize o CLASP pelo Google. Uma verificação adicional pode ser exigida. Se a API do Apps Script estiver desativada, confira https://script.google.com/home/usersettings com a conta operacional. Depois de resolver a pendência, execute o instalador novamente.
+
+O fluxo termina após baixar o código remoto e o manifesto em uma pasta nova dentro de .gas-backups. Confira a mensagem de sucesso e o caminho mostrado. Proteja essa pasta e .clasp-credentials. Nunca compartilhe essas pastas, o endereço de retorno ou os códigos do Google. O instalador não executa push nem implantação. Para testes de interface em Windows sem Chromium configurado, instale o navegador com `npx playwright install chromium` antes de rodar `npm test`.
