@@ -1441,3 +1441,37 @@ dialog dd {
 #task-filter {
   padding: 0 var(--pad) 22px;
 }
+.vehicle-list table {
+  font-size: 13px;
+}
+.vehicle-list th {
+  color: var(--text-primary);
+  font-weight: 600;
+  padding-block: 12px;
+}
+.vehicle-list td {
+  padding-block: 11px;
+}
+.vehicle-list td:first-child {
+  color: var(--text-primary);
+  font-weight: 550;
+}
+.vehicle-list td:nth-child(4) {
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 32ch;
+}
+.vehicle-list td button {
+  color: var(--danger-text);
+  border: 1px solid var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 14px;
+}
+.vehicle-list td button:hover,
+.vehicle-list td button:focus-visible {
+  background: var(--danger-text);
+  border-color: var(--danger-text);
+  color: var(--surface);
+}
