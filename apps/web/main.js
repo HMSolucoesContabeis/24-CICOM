@@ -1,0 +1,330 @@
+import "./style.css";
+import {
+  FEATURES,
+  states,
+  roles,
+  recurring,
+  allowed,
+} from "../../packages/core/index.js";
+import { request } from "./service.js";
+import { dashboard } from "./dashboard.js";
+import {
+  icon,
+  icons,
+  esc,
+  input,
+  select,
+  table,
+  stamp,
+  badge,
+  details,
+  timeline,
+  day,
+  daysAgo,
+} from "./components.js";
+const $ = (q) => document.querySelector(q),
+  main = $("main"),
+  dialog = $("dialog");
+const pages = [
+  "Visão geral",
+  "Viaturas",
+  "Checklists",
+  "Escala / Agenda",
+  "Pendências",
+  "Defeitos",
+  "Manutenção",
+  "Relatórios",
+  "Configurações",
+];
+const symbols = [
+  "layout-dashboard",
+  "car-front",
+  "clipboard-check",
+  "calendar-days",
+  "inbox",
+  "triangle-alert",
+  "wrench",
+  "chart-column",
+  "settings",
+];
+let db,
+  user,
+  page = 0,
+  period = 7,
+  filters = {},
+  timer;
+const pending = () => db.checks.filter((r) => r.status === "Pendente");
+function shell() {
+  $("header").innerHTML =
+    `<button aria-label="Menu" id="menu">${icon("menu")}</button><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><div class="system">Monitoramento da frota</div><div class="mode">${DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : "PRODUÇÃO"}</div>${user ? `<button aria-label="Notificações" data-go="4">${icon("bell")}<sup>${pending().length}</sup></button><button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
+  $("aside").innerHTML =
+    `<nav>${pages.map((p, i) => `<button title="${p}" data-go="${i}" ${page === i ? 'aria-current="page"' : ""} ${i === 3 && !FEATURES.schedule ? "disabled" : ""}>${icon(symbols[i])}<span>${p}${i === 3 ? "<small>Indisponível</small>" : ""}</span>${i === 4 && db ? `<b>${pending().length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
+  icons();
+}
+function navigate(i, f = {}) {
+  if (i === 3 && !FEATURES.schedule) return;
+  page = i;
+  filters = f;
+  dialog.close();
+  document.body.classList.remove("open");
+  render();
+  main.focus();
+  window.scrollTo(0, 0);
+}
+const rows = () =>
+  [
+    [],
+    db.vehicles,
+    db.checks,
+    [],
+    pending(),
+    db.faults,
+    db.faults,
+    db.faults,
+    db.log,
+  ][page];
+const unique = (a) => [...new Set(a)].sort();
+function list() {
+  const data = rows(),
+    fault = [5, 6, 7].includes(page);
+  return `${page === 4 ? "<p>Checklists aguardando conferência. Ausências e atrasos não apurados.</p>" : ""}
+ ${page === 7 ? '<p>Relatório de defeitos por data de registro</p><div class="tools"><button data-days="1">Hoje</button><button data-days="7">Últimos 7 dias</button><button data-days="30">Últimos 30 dias</button><button id="print">Imprimir relatório</button></div>' : ""}
+ <section><form id="filters">${input("q", "Pesquisa", "", "search")}${select("prefix", "Viatura", unique(data.map((r) => r.prefix)))}${select("status", "Situação", unique(data.map((r) => r.status)), filters.status)}
+ ${fault ? select("category", "Categoria", unique(data.map((r) => r.category))) + select("repeat", "Recorrente", ["sim"], filters.repeat) : ""}
+ ${input("start", "De", filters.start, "date")}${input("end", "Até", filters.end, "date")}<button type="button" data-go="${page}">Limpar</button></form><div id="results"></div></section>`;
+}
+function results() {
+  const f = Object.fromEntries(new FormData($("#filters"))),
+    repeat = new Set(recurring(db.faults));
+  const filtered = rows().filter(
+    (r) =>
+      (!f.repeat || repeat.has(r)) &&
+      ["prefix", "status", "category"].every((k) => !f[k] || f[k] === r[k]) &&
+      (!f.start || day(r.date) >= f.start) &&
+      (!f.end || day(r.date) <= f.end) &&
+      JSON.stringify(Object.values(r))
+        .toLowerCase()
+        .includes(f.q.trim().toLowerCase()),
+  );
+  const vehicle = page === 1,
+    check = [2, 4].includes(page);
+  $("#results").innerHTML =
+    `<p>${filtered.length} registro(s) ${page === 7 ? " · " + unique(filtered.map((x) => x.prefix)).length + " viatura(s)" : ""}</p>` +
+    table(
+      [
+        "Viatura",
+        ...(vehicle
+          ? ["Modelo", "Observações"]
+          : check
+            ? ["Envio", "Motorista", "Possível defeito"]
+            : ["Registro", "Categoria", "Problema"]),
+        "Situação",
+        "Detalhes",
+      ],
+      filtered.map((r) => [
+        esc(r.prefix),
+        ...(vehicle
+          ? [esc(r.model) || "—", esc(r.notes)]
+          : check
+            ? [stamp(r.date), esc(r.driver), esc(r.issue) || "—"]
+            : [
+                stamp(r.date),
+                esc(r.category),
+                esc(r.issue) + (repeat.has(r) ? " · Recorrente" : ""),
+              ]),
+        badge(r.status),
+        `<button data-id="${esc(r.id)}">Abrir</button>`,
+      ]),
+    );
+}
+function render() {
+  shell();
+  main.innerHTML =
+    `<div class="heading"><h1>${pages[page]}</h1>${page === 0 ? `<span>${icon("calendar-days")}${new Date().toLocaleDateString("pt-BR", { dateStyle: "long", timeZone: "America/Manaus" })}</span><button id="reload" aria-label="Atualizar">${icon("refresh-cw")}</button>` : page === 1 && allowed(user.role, "vehicle") ? `<button class="primary" id="add">${icon("plus")} Nova viatura</button>` : ""}</div>` +
+    (page === 0
+      ? dashboard(db, period)
+      : page === 8
+        ? `<section class="settings"><h2>Ambiente e permissões</h2>${details([
+            ["Unidade", "24ª CICOM • PMAM"],
+            ["Perfil ativo", user.role],
+            ["Perfis", roles.join(", ")],
+            ["Agenda", "Indisponível"],
+            ["Ausências e atrasos", "Não apurados"],
+            ["Google Workspace", "Sem integração ativa"],
+            ["E-mails", "Desativados"],
+            ["Dados", DEMO ? "Somente neste navegador" : "Institucional"],
+          ])}<!--LOCAL_DOWNLOAD--><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
+        : list());
+  if ($("#filters")) results();
+  icons();
+}
+function modal(title, content) {
+  dialog.innerHTML = `<h2 id="title">${esc(title)}<button aria-label="Fechar" id="close">${icon("x")}</button></h2><div class="body">${content}<p role="alert"></p></div>`;
+  icons();
+  dialog.showModal();
+}
+const save = (action, id, fields, text) =>
+  `<form id="save" data-action="${action}" data-id="${esc(id)}">${fields}<button class="primary">${text}</button></form>`;
+function detail(r, type) {
+  const events = db.log.filter((e) =>
+    type === 1 ? e.prefix === r.prefix : e.id === r.id,
+  );
+  let html = badge(r.status) + details([["Registro", stamp(r.date)]]);
+  if (type === 1) {
+    html += details([
+      ["Modelo", r.model],
+      ["Observações", r.notes],
+    ]);
+    for (const [label, data] of [
+      ["Checklists", db.checks],
+      ["Defeitos e manutenção", db.faults],
+    ])
+      html +=
+        `<h3>${label}</h3>` +
+        table(
+          ["Data", "Registro", "Situação"],
+          data
+            .filter((c) => c.prefix === r.prefix)
+            .map((c) => [
+              stamp(c.date),
+              esc(c.issue || c.driver),
+              badge(c.status),
+            ]),
+        );
+  } else if ([2, 4].includes(type)) {
+    html +=
+      details([
+        ["Motorista", r.driver],
+        ["Serviço", r.service],
+        ["Turno", r.shift],
+        ["Origem", r.source],
+        ["Possível defeito", r.issue],
+      ]) +
+      "<h3>Respostas originais</h3>" +
+      details(Object.entries(r.original));
+    if (r.status === "Pendente" && allowed(user.role, "review"))
+      html += save("review", r.id, "", "Confirmar conferência");
+  } else {
+    html += details([
+      ["Descrição original", r.issue],
+      ["Categoria", r.category],
+      ["Última providência", r.note],
+      ["Responsável", r.by],
+    ]);
+    if (r.status !== "Liberada" && allowed(user.role, "update", r.status))
+      html += save(
+        "update",
+        r.id,
+        input("category", "Categoria", r.category, "text", true) +
+          select(
+            "status",
+            "Situação",
+            states.filter((s) => allowed(user.role, "update", s)),
+            r.status,
+            false,
+          ) +
+          input("note", "Avaliação e providências", "", "text", true),
+        "Confirmar alteração",
+      );
+  }
+  modal(r.prefix, html + "<h3>Histórico de alterações</h3>" + timeline(events));
+}
+async function load() {
+  db = user = null;
+  shell();
+  main.innerHTML = '<div class="skeleton">Carregando dados…</div>';
+  try {
+    ({ data: db, user } = await request());
+    render();
+  } catch {
+    db = user = null;
+    shell();
+    main.innerHTML =
+      '<p role="alert">Não foi possível carregar os dados. Verifique o acesso e a configuração.</p><button id="reload">Tentar novamente</button>';
+  }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const { go, status, start, repeat, id, fault, days } = b.dataset;
+  if (b.id === "menu")
+    document.body.classList.toggle(
+      matchMedia("(max-width: 960px)").matches ? "open" : "compact",
+    );
+  if (b.id === "reload") load();
+  if (!db) return;
+  if (go !== undefined) navigate(+go, { status, start, repeat });
+  if (days) {
+    $("#filters").elements.start.value = daysAgo(+days - 1);
+    $("#filters").elements.end.value = daysAgo(0);
+    results();
+  }
+  if (b.id === "profile")
+    modal(
+      user.name,
+      details([["Perfil", user.role]]) +
+        '<button data-go="8">Configurações</button>',
+    );
+  if (b.id === "close") dialog.close();
+  if (b.id === "add")
+    modal(
+      "Nova viatura",
+      save(
+        "vehicle",
+        "",
+        input("prefix", "Prefixo", "", "text", true) +
+          input("model", "Modelo") +
+          input("notes", "Observações") +
+          "<p>Situação inicial em operação. Use somente dados fictícios na demonstração.</p>",
+        "Confirmar cadastro",
+      ),
+    );
+  if (b.id === "print") window.print();
+  if (fault)
+    detail(
+      db.faults.find((r) => r.id === fault),
+      5,
+    );
+
+  if (id && !b.form)
+    detail(
+      rows().find((r) => r.id === id),
+      page,
+    );
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") document.body.classList.remove("open");
+});
+document.addEventListener("input", (e) => {
+  if (e.target.form?.id === "filters") results();
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "period") {
+    period = +e.target.value;
+    render();
+    $("#period").focus();
+  }
+});
+document.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  if (form.id !== "save") return;
+  const btn = form.querySelector("button");
+  btn.disabled = true;
+  try {
+    const { data } = await request({
+      ...form.dataset,
+      ...Object.fromEntries(new FormData(form)),
+    });
+    db = data;
+    dialog.close();
+    render();
+    clearTimeout(timer);
+    $("#toast").textContent = "Registro salvo com sucesso";
+    timer = setTimeout(() => ($("#toast").textContent = ""), 3000);
+  } catch (err) {
+    $("dialog [role=alert]").textContent = err.message;
+    btn.disabled = false;
+  }
+});
+load();

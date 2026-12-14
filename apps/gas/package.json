@@ -1,1 +1,5 @@
-{"name":"@cicom/gas","private":true,"type":"module"}
+{
+  "name": "@cicom/gas",
+  "private": true,
+  "type": "module"
+}

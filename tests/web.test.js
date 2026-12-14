@@ -1,0 +1,97 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+test("fluxos de administração e responsividade", async (t) => {
+  const server = createServer((req, res) => {
+    res.setHeader("Content-Type", "text/html");
+    res.end(
+      readFileSync(
+        req.url === "/gas" ? "dist/gas/Index.html" : "dist/demo/index.html",
+      ),
+    );
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const url = "http://127.0.0.1:" + server.address().port;
+  const b = await chromium.launch({
+    executablePath:
+      process.env.CHROME_PATH ||
+      (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),
+  });
+  t.after(() => b.close());
+  const p = await b.newPage(),
+    errors = [];
+  p.setDefaultTimeout(2500);
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(url);
+  await p.waitForSelector(".total");
+  const nav = (i) => p.click('nav [data-go="' + i + '"]');
+  assert(await p.isDisabled('nav [data-go="3"]'));
+  for (const width of [2560, 1920, 1366, 1024, 768, 390, 320]) {
+    await p.setViewportSize({ width, height: 900 });
+    for (const i of [0, 1, 2, 4, 5, 6, 7, 8]) {
+      if (width <= 960) await p.click("#menu");
+      await nav(i);
+      assert.equal(
+        await p.textContent("h1"),
+        [
+          "Visão geral",
+          "Viaturas",
+          "Checklists",
+          "",
+          "Pendências",
+          "Defeitos",
+          "Manutenção",
+          "Relatórios",
+          "Configurações",
+        ][i],
+      );
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        width + " / " + i,
+      );
+    }
+  }
+  await p.setViewportSize({ width: 1380, height: 950 });
+  await nav(0);
+  await p.selectOption("#period", "14");
+  await p.click('[data-repeat="sim"]');
+  assert.equal(await p.locator("tbody tr").count(), 1);
+  await nav(1);
+  await p.fill("[name=q]", "xxxx");
+  await p.waitForSelector(".empty");
+  await p.click("#add");
+  await p.fill("#save [name=prefix]", "!!");
+  await p.click("#save button");
+  await p.waitForSelector("[role=alert]");
+  await p.fill("#save [name=prefix]", "TESTE-01");
+  await p.fill("[name=notes]", "<img src=x onerror=alert(1)>");
+  await p.click("#save button");
+  await p.waitForSelector("dialog", { state: "hidden" });
+  assert.equal(await p.locator("td img").count(), 0);
+  await p.reload();
+  await nav(1);
+  await p.fill("[name=q]", "TESTE-01");
+  assert.equal(await p.locator("tbody tr").count(), 1);
+  await nav(4);
+  assert.equal(await p.locator("tbody tr").count(), 5);
+  await p.locator("td button").first().click();
+  await p.click("#save button");
+  assert.equal(await p.locator("tbody tr").count(), 4);
+  await nav(6);
+  await p.locator("td button").first().click();
+  await p.fill("[name=note]", "teste");
+  await p.selectOption("#save [name=status]", "Indisponível");
+  await p.click("#save button");
+  await nav(0);
+  assert.equal(await p.textContent(".red strong"), "3");
+  assert.deepEqual(errors, []);
+  await p.goto(url + "/gas");
+  await p.waitForSelector("[role=alert]");
+  assert.equal(await p.locator(".total").count(), 0);
+});

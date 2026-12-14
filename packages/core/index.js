@@ -1,0 +1,151 @@
+export const FEATURES = { schedule: false };
+export const roles = ["Administrador", "Operador", "Consulta"];
+export const states = [
+  "Defeito relatado",
+  "Defeito confirmado",
+  "Em avaliação",
+  "Em manutenção",
+  "Aguardando peça",
+  "Liberada",
+  "Indisponível",
+];
+export const fleet = ["Em operação", "Em manutenção", "Indisponível"];
+export function allowed(role, action, status) {
+  if (action === "schedule") return FEATURES.schedule && role === roles[0];
+  if (action === "read") return roles.includes(role);
+  if (action === "review") return roles.slice(0, 2).includes(role);
+  if (action === "vehicle" || action === "update")
+    return (
+      role === roles[0] ||
+      (role === roles[1] &&
+        action === "update" &&
+        states.slice(0, 3).includes(status))
+    );
+  return false;
+}
+export function sheetValue(value) {
+  return /^[\s]*[=+@-]/.test(value) ? "'" + value : value;
+}
+export function ingest(db, row) {
+  if (!row.id || !row.date || !row.prefix) throw Error("Registro incompleto");
+  if (db.checks.some((c) => c.id === row.id)) return false;
+  db.checks.unshift({ ...JSON.parse(JSON.stringify(row)), status: "Pendente" });
+  if (row.issue)
+    db.faults.unshift({
+      id: row.id,
+      date: row.date,
+      prefix: row.prefix,
+      category: row.category || "Sem categoria",
+      issue: row.issue,
+      status: states[0],
+    });
+  return true;
+}
+export function recurring(faults) {
+  const seen = new Set();
+  return [...faults]
+    .reverse()
+    .filter((f) => {
+      const key = JSON.stringify([
+        f.prefix,
+        f.category,
+        f.issue.trim().toLowerCase(),
+      ]);
+      if (seen.has(key)) return true;
+      seen.add(key);
+    })
+    .reverse();
+}
+function field(s, required = true) {
+  if (typeof s !== "string" || s.length > 500 || (required && !s.trim()))
+    throw Error("Confira os campos obrigatórios.");
+  return s.trim();
+}
+export function change(db, cmd, user) {
+  const { action, status, id } = cmd;
+  if (!allowed(user.role, action, status)) throw Error("Acesso negado");
+  const date = new Date().toISOString();
+  let event = { date, user: user.name, id };
+  if (action === "vehicle") {
+    const prefix = field(cmd.prefix).toUpperCase();
+    if (
+      !/^[A-Z0-9-]{2,20}$/.test(prefix) ||
+      db.vehicles.some((v) => v.prefix === prefix)
+    )
+      throw Error("Prefixo inválido ou já cadastrado.");
+    db.vehicles.unshift({
+      prefix,
+      id: prefix,
+      date,
+      model: field(cmd.model, false),
+      notes: field(cmd.notes, false),
+      status: fleet[0],
+    });
+    Object.assign(event, { prefix, id: prefix, status: "Cadastro de viatura" });
+  } else if (action === "review") {
+    const check = db.checks.find((c) => c.id === id);
+    if (check?.status !== "Pendente") throw Error("Conferência indisponível");
+    check.status = "Conferido";
+    Object.assign(event, { prefix: check.prefix, status: check.status });
+  } else if (action === "update") {
+    const fault = db.faults.find((f) => f.id === id);
+    if (!fault || !states.includes(status) || fault.status === "Liberada")
+      throw Error("Registro inválido ou encerrado");
+    const vehicle = db.vehicles.find((v) => v.prefix === fault.prefix);
+    const note = field(cmd.note),
+      category = field(cmd.category);
+    if (!vehicle) throw Error("Cadastre a viatura antes de avaliar.");
+    if (user.role === roles[1] && states.indexOf(fault.status) > 2)
+      throw Error("Avaliação restrita");
+    const restricted = [states[3], states[4], states[6]];
+    if (
+      restricted.includes(fault.status) &&
+      !restricted.includes(status) &&
+      status !== "Liberada"
+    )
+      throw Error("Registre a liberação antes de encerrar uma restrição.");
+    if (
+      fault.status === "Indisponível" &&
+      status !== "Liberada" &&
+      status !== "Indisponível"
+    )
+      throw Error("A restrição exige liberação explícita.");
+    const others = db.faults.filter(
+      (f) =>
+        f !== fault &&
+        f.prefix === fault.prefix &&
+        restricted.includes(f.status),
+    );
+    if (
+      status === "Liberada" &&
+      others.length &&
+      !restricted.includes(fault.status)
+    )
+      throw Error("Há outra restrição ativa.");
+    if (status === "Liberada")
+      vehicle.status = others.some((f) => f.status === "Indisponível")
+        ? fleet[2]
+        : others.length
+          ? fleet[1]
+          : fleet[0];
+    if ([states[3], states[4]].includes(status) && vehicle.status !== fleet[2])
+      vehicle.status = fleet[1];
+    if (status === "Indisponível") vehicle.status = fleet[2];
+    Object.assign(event, {
+      prefix: fault.prefix,
+      status,
+      note,
+      previous: fault.status,
+      category,
+    });
+    Object.assign(fault, {
+      status,
+      note,
+      category,
+      updated: date,
+      by: user.name,
+    });
+  } else throw Error("Operação inválida");
+  db.log.unshift(event);
+  return db;
+}

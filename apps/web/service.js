@@ -1,0 +1,21 @@
+import { change } from "../../packages/core/index.js";
+import { seed } from "./demo.js";
+const key = "cicom:demo:v1";
+export async function request(cmd) {
+  if (DEMO) {
+    const data = JSON.parse(localStorage.getItem(key)) || seed();
+    const user = { name: "Usuário demo", role: "Administrador" };
+    if (cmd) change(data, cmd, user);
+    localStorage.setItem(key, JSON.stringify(data));
+    return { data, user };
+  }
+  if (!window.google?.script?.run) throw Error("Integração indisponível");
+  return new Promise((resolve, reject) =>
+    google.script.run
+      .withSuccessHandler(resolve)
+      .withFailureHandler(() =>
+        reject(Error("Acesso ou integração indisponível")),
+      )
+      .api(cmd || { action: "read" }),
+  );
+}

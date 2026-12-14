@@ -1,1 +1,5 @@
-{"name":"@cicom/core","private":true,"type":"module"}
+{
+  "name": "@cicom/core",
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,111 @@
+import {
+  createIcons,
+  Menu,
+  LayoutDashboard,
+  CarFront,
+  ClipboardCheck,
+  CalendarDays,
+  Inbox,
+  TriangleAlert,
+  Wrench,
+  ChartColumn,
+  Settings,
+  Bell,
+  ChevronDown,
+  ArrowUpRight,
+  ArrowRight,
+  CheckCircle2,
+  CircleOff,
+  Repeat2,
+  Activity,
+  Clock3,
+  Plus,
+  Search,
+  X,
+  UserRound,
+  RefreshCw,
+  Radio,
+  History,
+  Truck,
+  ChevronRight,
+} from "lucide";
+export const icons = () =>
+  createIcons({
+    icons: {
+      Menu,
+      LayoutDashboard,
+      CarFront,
+      ClipboardCheck,
+      CalendarDays,
+      Inbox,
+      TriangleAlert,
+      Wrench,
+      ChartColumn,
+      Settings,
+      Bell,
+      ChevronDown,
+      ArrowUpRight,
+      ArrowRight,
+      CheckCircle2,
+      CircleOff,
+      Repeat2,
+      Activity,
+      Clock3,
+      Plus,
+      Search,
+      X,
+      UserRound,
+      RefreshCw,
+      Radio,
+      History,
+      Truck,
+      ChevronRight,
+    },
+  });
+export const icon = (name) =>
+  `<i data-lucide="${name}" aria-hidden="true"></i>`;
+export const esc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+export const stamp = (date) =>
+  new Date(date).toLocaleString("pt-BR", {
+    timeZone: "America/Manaus",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+export const day = (date) =>
+  new Date(+new Date(date) - 14400000).toISOString().slice(0, 10);
+export const daysAgo = (d) => day(Date.now() - 86400000 * d);
+export const empty = '<p class="empty">Nenhum registro encontrado.</p>';
+export const badge = (s) =>
+  `<span class="badge ${["Liberada", "Em operação", "Conferido"].includes(s) ? "green" : s === "Indisponível" ? "red" : ["Pendente", "Aguardando peça", "Em manutenção"].includes(s) ? "gold" : ""}">${esc(s)}</span>`;
+export const select = (name, label, options, value = "", all = true) =>
+  `<label>${label}<select name="${name}">${all ? '<option value="">Todos</option>' : ""}${options.map((x) => `<option ${x === value ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
+export const input = (
+  name,
+  label,
+  value = "",
+  type = "text",
+  required = false,
+) =>
+  `<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" maxlength="500" ${required ? "required" : ""}></label>`;
+export const table = (head, rows) =>
+  rows.length
+    ? `<div class="scroll"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+    : empty;
+export const details = (pairs) =>
+  `<dl>${pairs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || "—")}</dd>`).join("")}</dl>`;
+export const timeline = (rows) =>
+  rows
+    .map(
+      (r) =>
+        `<article><span>${icon("history")}</span><div><strong>${esc(r.prefix)} · ${esc(r.status)}</strong><small>${esc(r.note)} · ${esc(r.user)} · ${stamp(r.date)}</small></div></article>`,
+    )
+    .join("") || empty;
