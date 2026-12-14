@@ -1,5 +1,5 @@
 import { allowed, recurring } from "../../packages/core/index.js";
-import { esc, day, stamp, table, select } from "./components.js";
+import { esc, day, stamp, table, listTools } from "./components.js";
 
 export function activities(db) {
   const repeats = new Set(recurring(db.faults));
@@ -45,11 +45,7 @@ export function activityPanel(db, user, filters) {
         : filters.pending
           ? "Pendências abertas"
           : "";
-  return `<section class="activity"><div class="activity-tools">
- ${allowed(user.role, "createTask") ? '<button class="primary" id="new-task">Nova pendência</button>' : ""}
- <input type="search" aria-label="Pesquisar atividades" placeholder="Pesquisar atividades" id="activity-search" value="${esc(filters.q)}">
- ${select("category", "", categories, filters.category).replace("<select ", '<select aria-label="Filtrar por categoria" ').replace(">Todos<", ">Todas as categorias<")}
- </div>${scope ? `<button data-go="5"> ${scope} · Limpar filtro ×</button>` : ""}<div id="results"></div></section>`;
+  return `<section class="activity">${listTools({ action: allowed(user.role, "createTask") ? '<button class="primary" id="new-task">Nova pendência</button>' : "", placeholder: "Pesquisar atividades", query: filters.q, name: "category", options: categories, value: filters.category })}${scope ? `<button data-go="5"> ${scope} · Limpar filtro ×</button>` : ""}<div id="results"></div></section>`;
 }
 export function activityRows(db, user, f) {
   const q = (f.q || "").toLowerCase().trim();

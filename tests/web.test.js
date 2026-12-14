@@ -116,6 +116,12 @@ test("fluxos de administração e responsividade", async (t) => {
     }
   }
   await p.setViewportSize({ width: 1380, height: 950 });
+  await nav(7);
+  await p.click("#more");
+  await p.click('[data-days="7"]');
+  await p.click("#more");
+  assert.equal(await p.textContent("#more span"), "2");
+  assert(await p.isHidden("#advanced"));
   await nav(0);
   assert.equal(await p.locator(".ring circle").count(), 3);
   assert.equal(await p.locator(".columns button").count(), 7);
@@ -207,6 +213,7 @@ test("fluxos de administração e responsividade", async (t) => {
   await nav(2);
   await p.selectOption("[name=status]", "Pendente");
   assert.equal(await p.locator("#results tbody tr").count(), 5);
+  await p.click("#more");
   await p.selectOption("[name=issue]", "Com relato");
   assert.equal(await p.locator("#results tbody tr").count(), 4);
   await p.selectOption("[name=shift]", "Não informado");

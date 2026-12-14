@@ -1,3 +1,4 @@
+import { listTools } from "./components.js";
 import { activityPanel, activityRows } from "./activity.js";
 import { activeTasks, newTask, taskDetail } from "./tasks.js";
 import "./style.css";
@@ -105,18 +106,36 @@ function refreshActivity() {
 }
 function list() {
   const data = rows(),
-    fault = [5, 6, 7].includes(page);
-  const checks = [2, 4].includes(page);
-  return `${page === 4 ? "<p>Checklists aguardando conferência. Ausências e atrasos não apurados.</p>" : ""}
- ${page === 7 ? '<p>Relatório de defeitos por data de registro</p><div class="tools"><button data-days="1">Hoje</button><button data-days="7">Últimos 7 dias</button><button data-days="30">Últimos 30 dias</button><button id="print">Imprimir relatório</button></div>' : ""}
- <section><form id="filters">${input("q", "Pesquisa", "", "search")}${select("prefix", "Viatura", unique(data.map((r) => r.prefix)))}${select("status", "Situação", page === 2 ? ["Pendente", "Conferido"] : unique(data.map((r) => r.status)), filters.status)}
- ${fault ? select("category", "Categoria", unique(data.map((r) => r.category))) + select("repeat", "Recorrente", ["sim"], filters.repeat) : ""}
+    checks = page === 2,
+    report = page === 7;
+  const options = (key) => unique(data.map((r) => r[key]));
+  const action = report
+    ? '<button type="button" class="primary" id="print">Imprimir relatório</button>'
+    : checks
+      ? '<button type="button" class="primary" id="pending-only">Ver pendentes</button>'
+      : allowed(user.role, "vehicle")
+        ? '<button type="button" class="primary" id="add">Nova viatura</button>'
+        : "";
+  return `<section><form id="filters">
+ ${listTools({ action, placeholder: report ? "Pesquisar defeitos" : checks ? "Pesquisar checklists" : "Pesquisar viaturas", name: report ? "category" : "status", options: report ? options("category") : checks ? ["Pendente", "Conferido"] : options("status"), value: filters.status, extras: true })}
+ <div id="advanced" hidden>
+ ${select("prefix", "Viatura", options("prefix"))}
+ ${report ? select("status", "Situação", options("status")) + select("repeat", "Recorrente", ["sim"], filters.repeat) : ""}
  ${checks ? select("issue", "Possível defeito", ["Com relato", "Sem relato"]) + select("shift", "Turno", unique(data.map((r) => r.shift || "Não informado"))) : ""}
- ${input("start", checks ? "Envio de" : "De", filters.start, "date")}${input("end", "Até", filters.end, "date")}<button type="button" data-go="${page}">Limpar</button></form><div id="results"></div></section>`;
+ ${input("start", checks ? "Envio de" : "De", filters.start, "date")}${input("end", "Até", filters.end, "date")}
+ ${report ? '<div class="tools"><button type="button" data-days="1">Hoje</button><button type="button" data-days="7">7 dias</button><button type="button" data-days="30">30 dias</button></div>' : ""}
+ <button type="button" data-go="${page}">Limpar filtros</button></div></form><div id="results"></div></section>`;
 }
 function results() {
   const f = Object.fromEntries(new FormData($("#filters"))),
     repeat = new Set(recurring(db.faults));
+  const count = Array.from(
+    $("#advanced").querySelectorAll("input,select"),
+  ).filter((el) => el.value).length;
+  $("#more span").textContent = count || "";
+  if (page === 2)
+    $("#pending-only").textContent =
+      f.status === "Pendente" ? "Ver todos" : "Ver pendentes";
   if (f.start && f.end && f.start > f.end) {
     $("#results").innerHTML =
       '<p role="alert">A data inicial deve ser anterior ou igual à data final.</p>';
@@ -177,7 +196,7 @@ function results() {
 function render() {
   shell();
   main.innerHTML =
-    `<div class="heading"><h1>${pages[page]}</h1>${page === 0 ? `<span>${icon("calendar-days")}${new Date().toLocaleDateString("pt-BR", { dateStyle: "long", timeZone: "America/Manaus" })}</span><button id="reload" aria-label="Atualizar">${icon("refresh-cw")}</button>` : page === 1 && allowed(user.role, "vehicle") ? `<button class="primary" id="add">${icon("plus")} Nova viatura</button>` : ""}</div>` +
+    `<div class="heading"><h1>${pages[page]}</h1>${page === 0 ? `<span>${icon("calendar-days")}${new Date().toLocaleDateString("pt-BR", { dateStyle: "long", timeZone: "America/Manaus" })}</span><button id="reload" aria-label="Atualizar">${icon("refresh-cw")}</button>` : ""}</div>` +
     (page === 0
       ? dashboard(db, period, goal)
       : page === 8
@@ -411,6 +430,16 @@ document.addEventListener("click", (e) => {
       maintenance: b.dataset.maintenance,
       pending: b.dataset.pending,
     });
+  if (b.id === "more") {
+    const panel = $("#advanced");
+    panel.hidden = !panel.hidden;
+    b.setAttribute("aria-expanded", String(!panel.hidden));
+  }
+  if (b.id === "pending-only") {
+    const field = $("#filters [name=status]");
+    field.value = field.value === "Pendente" ? "" : "Pendente";
+    results();
+  }
   if (days) {
     $("#filters").elements.start.value = daysAgo(+days - 1);
     $("#filters").elements.end.value = daysAgo(0);

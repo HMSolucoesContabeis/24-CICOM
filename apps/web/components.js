@@ -21,6 +21,7 @@ import {
   Clock3,
   Plus,
   Search,
+  SlidersHorizontal,
   X,
   UserRound,
   RefreshCw,
@@ -53,6 +54,7 @@ export const icons = () =>
       Clock3,
       Plus,
       Search,
+      SlidersHorizontal,
       X,
       UserRound,
       RefreshCw,
@@ -109,3 +111,23 @@ export const timeline = (rows) =>
         `<article><div><strong>${esc(r.prefix)}</strong> · ${esc(r.status)}<small>${r.note ? esc(r.note) + " · " : ""}${esc(r.user)}</small>${(r.changes || []).map((c) => `<small>${esc(c.label)} · ${esc(c.before || "—")} → ${esc(c.after || "—")}</small>`).join("")}</div><time>${stamp(r.date)}</time></article>`,
     )
     .join("") || empty;
+
+export function listTools({
+  action = "",
+  placeholder,
+  query = "",
+  name,
+  options,
+  value,
+  extras = false,
+}) {
+  const category = name === "category";
+  return `<div class="activity-tools">${action}
+ <input type="search" name="q" ${extras ? "" : 'id="activity-search"'} aria-label="${placeholder}" placeholder="${placeholder}" value="${esc(query)}">
+ <label><select name="${name}" aria-label="Filtrar por ${category ? "categoria" : "situação"}">
+ <option value="">${category ? "Todas as categorias" : "Todas as situações"}</option>
+ ${options.map((x) => `<option ${x === value ? "selected" : ""}>${esc(x)}</option>`).join("")}
+ </select></label>
+ ${extras ? `<button id="more" type="button" aria-label="Mais filtros" title="Mais filtros" aria-expanded="false" aria-controls="advanced">${icon("sliders-horizontal")}<span></span></button>` : ""}
+ </div>`;
+}

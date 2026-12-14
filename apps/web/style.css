@@ -536,9 +536,42 @@ article strong {
   background: var(--primary);
 }
 #filters {
-  padding: var(--pad);
-  gap: 18px;
+  display: block;
+  padding: 0;
   border-bottom: 1px solid var(--border);
+}
+#more {
+  padding: 9px;
+  border: 1px solid var(--text-muted);
+  gap: 4px;
+}
+#more span:empty {
+  display: none;
+}
+#more[aria-expanded="true"],
+#more:has(span:not(:empty)) {
+  background: var(--tint);
+  border-color: var(--primary);
+}
+#advanced:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  align-items: end;
+  gap: 14px;
+  padding: 0 var(--pad) var(--pad);
+}
+#advanced label {
+  min-width: 0;
+}
+#advanced .tools {
+  margin: 0;
+  gap: 0;
+}
+@media print {
+  #filters .activity-tools button,
+  #advanced button {
+    display: none;
+  }
 }
 #results p {
   color: var(--text-muted);
@@ -1018,41 +1051,7 @@ dialog form button {
     padding: 5px;
   }
 }
-/* Distribui os filtros em linhas equilibradas e mantém o período junto. */
-#filters {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
-}
-#filters:has([name="category"], [name="issue"]) {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-#filters label {
-  min-width: 0;
-}
-#filters button {
-  justify-self: start;
-}
-@media (max-width: 1210px) {
-  #filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (max-width: 735px) {
-  #filters,
-  #filters:has([name="category"], [name="issue"]) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-  #filters input[type="date"] {
-    font-size: 13px;
-    padding: 4px;
-  }
-}
 @media (max-width: 365px) {
-  #filters,
-  #filters:has([name="category"], [name="issue"]) {
-    grid-template-columns: 1fr;
-  }
   h2 select {
     margin-left: 0;
   }
@@ -1450,9 +1449,10 @@ td:last-child button:focus-visible {
   justify-content: flex-end;
   padding: var(--pad);
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
-.activity-tools button {
+.activity-tools .primary {
+  flex: none;
   margin-right: auto;
   min-height: 40px;
   padding-block: 8px;
@@ -1462,6 +1462,7 @@ td:last-child button:focus-visible {
 }
 .activity-tools input {
   width: min(100%, 290px);
+  flex: 0 1 290px;
 }
 .activity-tools select {
   width: 100%;
@@ -1504,12 +1505,19 @@ td:last-child button:focus-visible {
   background: var(--tint);
 }
 @media (max-width: 735px) {
-  .activity-tools label,
+  .activity-tools {
+    flex-wrap: wrap;
+  }
+  .activity-tools label {
+    flex: 1;
+    min-width: 0 !important;
+  }
   .activity-tools input {
     flex: 1 1 100%;
   }
-  .activity-tools button {
-    order: 3;
+  .activity-tools .primary {
+    flex-basis: 100%;
+    justify-content: center;
   }
   .activity table,
   .activity tbody {
