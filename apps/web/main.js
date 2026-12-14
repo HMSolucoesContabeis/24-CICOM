@@ -240,7 +240,12 @@ function render() {
 
             ["Agenda", "Indisponível"],
             ["Ausências e atrasos", "Não apurados"],
-            ["Google Workspace", "Sem integração ativa"],
+            [
+              "Google Workspace",
+              DEMO
+                ? "Sem integração ativa"
+                : "Google Sheets · Base institucional",
+            ],
             ["E-mails", "Desativados"],
             ["Dados", DEMO ? "Somente neste navegador" : "Institucional"],
           ])}<!--LOCAL_DOWNLOAD--></section>${preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
@@ -587,6 +592,7 @@ document.addEventListener("submit", async (e) => {
   btn.disabled = true;
   try {
     const { data } = await request({
+      revision: db.revision,
       ...form.dataset,
       ...Object.fromEntries(new FormData(form)),
     });

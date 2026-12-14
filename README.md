@@ -23,10 +23,9 @@ Use o sino para conferir respostas pendentes. Abra uma viatura para consultar hi
 
 Não implantar em produção. Os cinco arquivos legados citados no plano não estavam disponíveis para comparação na criação desta versão. Antes de migrar, revisar os arquivos originais e reconciliar regras e históricos em uma cópia autorizada. O código novo não altera a origem.
 
-1. Com autorização, identificar a planilha de respostas vinculada ao Forms, inventariar colunas e definir identificadores estáveis de origem. Não usar o Gmail como base. Inspecionar somente a fonte autorizada. Confirmar o fuso e os campos opcionais.
-2. Implementar armazenamento separado, ingestão histórica e gatilho de envio com trava, idempotência persistente, auditoria e reconciliação de contagens. Preservar respostas brutas e neutralizar fórmulas apenas na gravação ou exportação. A função ingest atual opera em memória.
-3. Validar identidade Google no ambiente institucional. O servidor consulta propriedades de script role:<email em minúsculas> com Administrador, Operador ou Consulta. Identidade vazia ou desconhecida é negada. Administrador controla cadastro e restrições, Operador confere e avalia, Consulta lê. A API ainda rejeita inclusive usuários autorizados até existir adaptador seguro. Implementar validação e autorização por registro, controle de concorrência e auditoria persistente. Nunca confiar no perfil do navegador.
-4. Configurar permissões mínimas, retenção, destinatários autorizados e preferências. Configurações hoje exibe parâmetros e auditoria local. Gestão de usuários, notificações reais, PDF e Excel integrados estão pendentes. Homologar com dados sintéticos, testar acessibilidade manualmente, revisar segurança e obter aprovação institucional antes de publicação restrita.
+A Fase 3 conta com um adaptador para homologação em Google Sheets. Consulte o [guia de integração](apps/gas/README.md). A suíte local simula os serviços do Google. O mapeamento real, a validação das identidades, a ativação da captura e o envio de notificações permanecem pendentes.
+
+Configurar permissões mínimas, retenção, destinatários autorizados e preferências. Configurações hoje exibe parâmetros e auditoria local. Gestão de usuários, notificações reais, PDF e Excel integrados estão pendentes. Homologar com dados sintéticos, testar acessibilidade manualmente, revisar segurança e obter aprovação institucional antes de publicação restrita.
 
 ## Validação local
 

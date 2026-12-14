@@ -86,10 +86,9 @@ function vehicleFields(db, cmd, current) {
     notes: field(cmd.notes, false),
   };
 }
-export function change(db, cmd, user) {
+export function change(db, cmd, user, date = new Date().toISOString()) {
   const { action, status, id } = cmd;
   if (!allowed(user.role, action, status)) throw Error("Acesso negado");
-  const date = new Date().toISOString();
   let event = { date, user: user.name, id };
   if (action === "createTask") {
     const title = field(cmd.title),
