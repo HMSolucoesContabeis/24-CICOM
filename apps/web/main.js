@@ -47,6 +47,7 @@ const symbols = [
   "chart-column",
   "settings",
 ];
+let goal = null;
 let db,
   user,
   page = 0,
@@ -143,7 +144,7 @@ function render() {
   main.innerHTML =
     `<div class="heading"><h1>${pages[page]}</h1>${page === 0 ? `<span>${icon("calendar-days")}${new Date().toLocaleDateString("pt-BR", { dateStyle: "long", timeZone: "America/Manaus" })}</span><button id="reload" aria-label="Atualizar">${icon("refresh-cw")}</button>` : page === 1 && allowed(user.role, "vehicle") ? `<button class="primary" id="add">${icon("plus")} Nova viatura</button>` : ""}</div>` +
     (page === 0
-      ? dashboard(db, period)
+      ? dashboard(db, period, goal)
       : page === 8
         ? `<section class="settings"><h2>Ambiente e permissões</h2>${details([
             ["Unidade", "24ª CICOM • PMAM"],
@@ -247,19 +248,32 @@ async function load() {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  const { go, status, start, repeat, id, fault, days } = b.dataset;
+  const { go, status, start, end, repeat, id, fault, days } = b.dataset;
   if (b.id === "menu")
     document.body.classList.toggle(
       matchMedia("(max-width: 960px)").matches ? "open" : "compact",
     );
   if (b.id === "reload") load();
   if (!db) return;
-  if (go !== undefined) navigate(+go, { status, start, repeat });
+  if (go !== undefined) navigate(+go, { status, start, end, repeat });
   if (days) {
     $("#filters").elements.start.value = daysAgo(+days - 1);
     $("#filters").elements.end.value = daysAgo(0);
     results();
   }
+  if (DEMO && b.id === "goal") {
+    modal(
+      "Meta diária de checklists",
+      `<form id="goal-form">
+      <label>Checklists por dia<input type="number" name="target" min="1" max="9999" step="1" required value="${goal ?? ""}"></label>
+      <p>Simulação válida até recarregar a página. A meta não gera pendências ou alertas.</p>
+      <button class="primary">Aplicar meta</button>
+      ${goal ? '<button type="button" id="average">Voltar à média diária</button>' : ""}
+    </form>`,
+    );
+    $("#goal-form input").focus();
+  }
+  if (DEMO && b.id === "average") setGoal(null);
   if (b.id === "profile")
     modal(
       user.name,
@@ -306,9 +320,17 @@ document.addEventListener("change", (e) => {
     $("#period").focus();
   }
 });
+function setGoal(value) {
+  goal = value;
+  dialog.close();
+  render();
+  $("#goal").focus();
+}
 document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.target;
+  if (DEMO && form.id === "goal-form")
+    return setGoal(form.elements.target.valueAsNumber);
   if (form.id !== "save") return;
   const btn = form.querySelector("button");
   btn.disabled = true;

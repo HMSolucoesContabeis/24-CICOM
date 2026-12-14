@@ -284,7 +284,7 @@ section,
 .fleet {
   grid-column: 1/-1;
   display: grid;
-  grid-template-columns: 1.35fr repeat(3, 1fr);
+  grid-template-columns: 30% 1fr;
 }
 .tile,
 .total {
@@ -296,29 +296,20 @@ section,
   font-size: 14px;
   font-weight: 430;
 }
-.tile + .tile:before {
-  position: absolute;
-  content: "";
-  inset: 18% auto 18% 0;
-  border-left: 1px solid var(--border);
-}
-.tile span svg {
-  color: var(--bar);
-}
 .success {
   --tone: var(--success-text);
   --soft: var(--success-soft);
-  --bar: var(--success);
+  --marker: var(--success);
 }
 .danger {
   --tone: var(--danger-text);
   --soft: var(--danger-soft);
-  --bar: var(--danger);
+  --marker: var(--danger);
 }
 .info {
   --tone: var(--info-text);
   --soft: var(--info-soft);
-  --bar: var(--info);
+  --marker: var(--info);
 }
 .tile strong,
 .total strong {
@@ -329,20 +320,6 @@ section,
   margin: 14px 0 7px;
   letter-spacing: -0.045em;
   color: var(--text-primary);
-}
-.tile small {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--text-muted);
-}
-.bar {
-  margin-top: 13px;
-  background: var(--background);
-  height: 3px;
-}
-.bar div {
-  height: 100%;
-  background: var(--bar);
 }
 .total {
   color: var(--surface);
@@ -410,39 +387,6 @@ h2 select {
   font-weight: 400;
   min-height: 32px;
   border-color: var(--border);
-}
-.plot {
-  height: 169px;
-  position: relative;
-  margin: 20px 42px 55px 58px;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-.plot svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.plot b,
-.plot em,
-.plot small {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  font: inherit;
-}
-.plot em {
-  left: -24px;
-  font-style: normal;
-}
-.plot small {
-  top: 116%;
-}
-.plot b {
-  background: var(--surface);
-  border: 2px solid var(--info-text);
-  border-radius: 50%;
-  width: 9px;
-  height: 9px;
 }
 .metric {
   width: calc(100% - 2 * var(--pad));
@@ -799,8 +743,7 @@ dialog form button {
     text-align: center;
     font-size: 10px;
   }
-  .grid,
-  .fleet {
+  .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .wide,
@@ -811,12 +754,6 @@ dialog form button {
   .total {
     padding: 16px;
   }
-  .tile:nth-child(3):before {
-    display: none;
-  }
-  .tile:nth-child(n + 3) {
-    border-top: 1px solid var(--border);
-  }
   .tile span,
   .total span {
     font-size: 13px;
@@ -826,7 +763,6 @@ dialog form button {
   .total strong {
     font-size: 34px;
   }
-  .tile svg,
   .total span svg {
     width: 16px;
   }
@@ -845,14 +781,6 @@ dialog form button {
     min-height: 64px;
     font-size: 16px;
     flex-wrap: wrap;
-  }
-  .plot {
-    margin-left: 35px;
-    margin-right: 26px;
-    font-size: 10px;
-  }
-  .plot em {
-    left: -15px;
   }
   .metric {
     font-size: 13px;
@@ -882,9 +810,7 @@ dialog form button {
   .total {
     padding: 14px 10px;
   }
-  .tile span svg {
-    display: none;
-  }
+
   h2 select {
     font-size: 12px;
     padding: 5px;
@@ -1014,5 +940,294 @@ dialog form button {
     text-align: right;
     color: var(--text-muted);
     font-size: 12px;
+  }
+}
+.breakdown {
+  display: grid;
+  grid-template-columns: clamp(136px, 13vw, 205px) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  padding: 18px 0 18px var(--pad);
+}
+.ring {
+  position: relative;
+  width: min(92%, 144px);
+  aspect-ratio: 1;
+  justify-self: center;
+}
+.ring svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 13;
+  transform: rotate(-90deg);
+}
+.ring div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  font-size: 26px;
+  color: var(--text-primary);
+}
+.ring small {
+  font-size: 11px;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.tile {
+  padding: 14px clamp(12px, 1.65vw, 32px);
+}
+.tile + .tile {
+  border-left: 1px solid var(--border);
+}
+.tile span {
+  gap: 8px;
+}
+.tile span:before,
+.chart-key span:first-child:before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--marker);
+  flex: none;
+}
+.tile strong {
+  display: inline-block;
+  margin: 14px 10px 0 0;
+  font-size: 36px;
+}
+.tile small {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.chart-key,
+.chart-key span {
+  display: flex;
+  align-items: center;
+}
+.chart-key {
+  margin: -5px var(--pad) 0;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.chart-key span {
+  gap: 6px;
+}
+.chart-key b {
+  color: var(--secondary);
+  font-weight: 550;
+}
+.chart-key span:first-child:before {
+  background: var(--secondary);
+}
+.chart-key span:nth-child(2):before {
+  content: "";
+  width: 22px;
+  border-top: 2px dashed var(--accent);
+}
+#goal {
+  margin-left: auto;
+  padding: 5px 0;
+  color: var(--info-text);
+  font-size: 12px;
+}
+.columns {
+  height: 145px;
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  position: relative;
+  margin: 30px var(--pad) 48px calc(var(--pad) + 25px);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.guide,
+.reference {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--background);
+  pointer-events: none;
+}
+.guide span {
+  position: absolute;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+  color: var(--text-muted);
+}
+.reference {
+  border-top: 2px dashed var(--accent);
+  z-index: 1;
+}
+.columns button {
+  padding: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  position: relative;
+  min-width: 0;
+}
+.column {
+  width: 54%;
+  max-width: 42px;
+  background: var(--secondary);
+  position: relative;
+}
+.columns button:is(:hover, :focus-visible) .column {
+  background: var(--info-text);
+}
+.column b,
+.columns small {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.column b {
+  bottom: calc(100% + 3px);
+  font-weight: 500;
+  background: var(--surface);
+  padding: 0 2px;
+  z-index: 2;
+}
+.columns small {
+  top: calc(100% + 9px);
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+@container (max-width:590px) {
+  .alternate {
+    display: none;
+  }
+  .columns {
+    font-size: 10px;
+  }
+  .chart-key {
+    gap: 10px;
+  }
+}
+@container (max-width:420px) {
+  .chart-key {
+    font-size: 11px;
+    gap: 7px;
+  }
+  .chart-key span:nth-child(2):before {
+    width: 12px;
+  }
+  #goal {
+    font-size: 11px;
+  }
+  .columns {
+    margin-left: 34px;
+  }
+}
+@container (max-width:350px) {
+  .chart-key span:first-child {
+    display: none;
+  }
+  .columns {
+    font-size: 9px;
+  }
+}
+@media (max-width: 1190px) {
+  .breakdown {
+    padding-left: 8px;
+    grid-template-columns: 120px repeat(3, 1fr);
+  }
+  .ring div {
+    font-size: 22px;
+  }
+  .ring small {
+    font-size: 10px;
+  }
+  .tile {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .tile strong {
+    font-size: 32px;
+  }
+}
+@media (max-width: 840px) {
+  .fleet {
+    grid-template-columns: 1fr;
+  }
+  .total {
+    padding: 16px var(--pad);
+  }
+  .total strong {
+    font-size: 36px;
+    margin: 5px 0;
+  }
+  .total span:last-of-type {
+    margin-top: 4px;
+  }
+  .drawing {
+    width: auto;
+    height: 92%;
+    right: 5%;
+    top: 4%;
+  }
+}
+@media (max-width: 625px) {
+  .breakdown {
+    grid-template-columns: 34% 1fr;
+    padding: 12px 6px;
+    gap: 0 6px;
+  }
+  .ring {
+    grid-row: span 3;
+    width: min(100%, 130px);
+  }
+  .tile {
+    display: grid;
+    grid-template-columns: 1fr auto 36px;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 4px;
+  }
+  .tile + .tile {
+    border-left: none;
+    border-top: 1px solid var(--background);
+  }
+  .tile strong {
+    margin: 0;
+    font-size: 19px;
+  }
+  .tile small {
+    text-align: right;
+    font-size: 12px;
+  }
+  .tile span {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .tile span:before {
+    width: 7px;
+    height: 7px;
+  }
+}
+@media (max-width: 370px) {
+  .ring small {
+    font-size: 8px;
+  }
+  .ring div {
+    font-size: 18px;
+  }
+  .tile span {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .tile {
+    padding-inline: 0;
+    gap: 3px;
+  }
+  .drawing {
+    height: 75%;
+    top: 10%;
   }
 }

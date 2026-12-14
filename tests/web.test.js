@@ -67,7 +67,28 @@ test("fluxos de administração e responsividade", async (t) => {
   }
   await p.setViewportSize({ width: 1380, height: 950 });
   await nav(0);
+  assert.equal(await p.locator(".ring circle").count(), 3);
+  assert.equal(await p.locator(".columns button").count(), 7);
+  assert.match(await p.innerText(".chart-key"), /Média diária/);
+  await p.click("#goal");
+  await p.fill("#goal-form input", "18");
+  await p.click("#goal-form .primary");
+  assert.match(await p.innerText(".chart-key"), /Meta diária\s+18/);
   await p.selectOption("#period", "14");
+  assert.equal(await p.locator(".columns button").count(), 14);
+  assert.equal(await p.textContent(".chart-key b"), "18");
+  await p.click("#goal");
+  await p.click("#average");
+  assert.match(await p.innerText(".chart-key"), /Média diária/);
+  const column = p.locator(".columns button").first();
+  const count = Number(await column.locator("b").textContent());
+  await column.click();
+  assert.equal(await p.locator("tbody tr").count(), count);
+  assert.equal(
+    await p.inputValue("[name=start]"),
+    await p.inputValue("[name=end]"),
+  );
+  await nav(0);
   await p.click('[data-repeat="sim"]');
   assert.equal(await p.locator("tbody tr").count(), 1);
   await nav(1);
