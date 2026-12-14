@@ -30,9 +30,9 @@ function chart(rows, n) {
     144 - (v * 144) / max,
   ]);
   return `<div class="plot"><svg viewBox="0 0 560 144" preserveAspectRatio="none" role="img" aria-label="${vals.join("; ")}">
- ${[0, 36, 72, 108, 144].map((y) => `<path d="M0 ${y}h560" stroke="var(--line)" stroke-dasharray="4 3"/>`).join("")}
- <polygon points="0,144 ${points.join(" ")} 560,144" fill="var(--tint)" opacity=".8"/>
- <polyline points="${points.join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+ ${[0, 36, 72, 108, 144].map((y) => `<path d="M0 ${y}h560" stroke="var(--border)" stroke-dasharray="4 3"/>`).join("")}
+ <polygon points="0,144 ${points.join(" ")} 560,144" fill="var(--info-soft)" opacity=".8"/>
+ <polyline points="${points.join(" ")}" fill="none" stroke="var(--info-text)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
  </svg>${points.map(([x, y], i) => `<b title="${vals[i][1]} checklists" style="left:${x / 5.6}%;top:${y / 1.44}%"></b>${n === 7 || i % 2 === 1 ? `<small style="left:${x / 5.6}%">${vals[i][0]}</small>` : ""}`).join("")}${[0, 1, 2, 3, 4].map((i) => `<em style="top:${i * 25}%">${max - (i * max) / 4}</em>`).join("")}</div>`;
 }
 export function dashboard(db, n) {
@@ -45,7 +45,7 @@ export function dashboard(db, n) {
    .map((s, i) => {
      const num = v.filter((x) => x.status === s).length,
        pct = Math.round((num * 100) / (v.length || 1));
-     return `<button class="tile ${["green", "gold", "red"][i]}" data-go="${i === 1 ? 6 : 1}" data-status="${i === 1 ? "" : s}"><span>${icon(["check-circle-2", "wrench", "circle-off"][i])}${s}</span><strong>${num}</strong><small>${pct}% da frota</small><div class="bar"><div style="width:${pct}%"></div></div></button>`;
+     return `<button class="tile ${["success", "info", "danger"][i]}" data-go="${i === 1 ? 6 : 1}" data-status="${i === 1 ? "" : s}"><span>${icon(["check-circle-2", "wrench", "circle-off"][i])}${s}</span><strong>${num}</strong><small>${pct}% da frota</small><div class="bar"><div style="width:${pct}%"></div></div></button>`;
    })
    .join("")}
  </div><section class="wide"><h2>Atividade dos checklists<select id="period" aria-label="Período de atividade">${[7, 14].map((d) => `<option value="${d}" ${d === n ? "selected" : ""}>Últimos ${d} dias</option>`).join("")}</select></h2>${chart(c, n)}</section>

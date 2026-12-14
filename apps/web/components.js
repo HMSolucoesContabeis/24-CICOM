@@ -85,7 +85,7 @@ export const day = (date) =>
 export const daysAgo = (d) => day(Date.now() - 86400000 * d);
 export const empty = '<p class="empty">Nenhum registro encontrado.</p>';
 export const badge = (s) =>
-  `<span class="badge ${["Liberada", "Em operação", "Conferido"].includes(s) ? "green" : s === "Indisponível" ? "red" : ["Pendente", "Aguardando peça", "Em manutenção"].includes(s) ? "gold" : ""}">${esc(s)}</span>`;
+  `<span class="badge ${["Liberada", "Em operação", "Conferido"].includes(s) ? "success" : s === "Indisponível" ? "danger" : ["Pendente", "Aguardando peça", "Em manutenção"].includes(s) ? "info" : ""}">${esc(s)}</span>`;
 export const select = (name, label, options, value = "", all = true) =>
   `<label>${label}<select name="${name}">${all ? '<option value="">Todos</option>' : ""}${options.map((x) => `<option ${x === value ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
 export const input = (

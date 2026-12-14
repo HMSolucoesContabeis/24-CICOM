@@ -97,7 +97,7 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.selectOption("#save [name=status]", "Indisponível");
   await p.click("#save button");
   await nav(0);
-  assert.equal(await p.textContent(".red strong"), "3");
+  assert.equal(await p.textContent(".danger strong"), "3");
   assert.deepEqual(errors, []);
   await p.goto(url + "/gas");
   await p.waitForSelector("[role=alert]");
@@ -107,7 +107,7 @@ test("fluxos de administração e responsividade", async (t) => {
 test("contraste dos textos principais e de situação", () => {
   const css = readFileSync("apps/web/style.css", "utf8");
   const tokens = Object.fromEntries(
-    Array.from(css.matchAll(/--([a-z]+):\s*(#[0-9a-f]{6})/gi), (m) => [
+    Array.from(css.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})/gi), (m) => [
       m[1],
       m[2],
     ]),
@@ -121,16 +121,16 @@ test("contraste dos textos principais e de situação", () => {
     return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
   }
   for (const [fg, bg] of [
-    ["ink", "bg"],
-    ["heading", "bg"],
-    ["muted", "bg"],
-    ["accent", "tint"],
-    ["#ffffff", "forest"],
-    ["#ffffff", "accent"],
-    ["ok", "#e7f4ee"],
-    ["warn", "#fff5df"],
-    ["bad", "#fbeeed"],
-    ["#705318", "#fff8df"],
+    ["text-secondary", "background"],
+    ["text-primary", "background"],
+    ["text-muted", "surface"],
+    ["secondary", "tint"],
+    ["surface", "secondary"],
+    ["surface", "primary"],
+    ["success-text", "success-soft"],
+    ["info-text", "info-soft"],
+    ["danger-text", "danger-soft"],
+    ["surface", "danger-text"],
   ]) {
     const [light, dark] = [fg, bg]
       .map((name) => luminance(tokens[name] || name))

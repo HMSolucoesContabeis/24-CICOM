@@ -5,19 +5,27 @@
   font-display: swap;
 }
 :root {
-  --accent: #0f6955;
-  --sun: #ffcc29;
-  --forest: #104b41;
-  --tint: #e7f3ee;
-  --bg: #f5f7f7;
-  --ink: #354441;
-  --heading: #172f2c;
-  --muted: #586967;
-  --line: #e0e7e5;
-  --edge: #83928f;
-  --ok: #147255;
-  --warn: #955900;
-  --bad: #a23939;
+  --primary: #465c73;
+  --secondary: #142d4c;
+  --accent: #e63946;
+  --background: #e8edf2;
+  --surface: #ffffff;
+  --border: #d1d9e2;
+  --text-primary: #142d4c;
+  --text-secondary: #465c73;
+  --text-muted: #64748b;
+  --success: #20a486;
+  --danger: #e63946;
+  --info: #38a3db;
+
+  /* Variações de contraste para textos pequenos e superfícies de estado. */
+  --success-text: #106751;
+  --danger-text: #ac2332;
+  --info-text: #17628e;
+  --success-soft: #e5f6f2;
+  --danger-soft: #feebed;
+  --info-soft: #e7f5fc;
+  --tint: #f1f5f9;
   --rail: 240px;
   --top: 78px;
   --gap: 20px;
@@ -29,8 +37,8 @@
 }
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--ink);
+  background: var(--background);
+  color: var(--text-secondary);
   font:
     400 14px/1.5 "Public Sans",
     Arial,
@@ -61,7 +69,7 @@ article {
 button {
   cursor: pointer;
   padding: 8px;
-  color: var(--accent);
+  color: var(--secondary);
   font-weight: 500;
 }
 button:disabled {
@@ -88,7 +96,7 @@ aside {
   position: fixed;
   z-index: 3;
   left: 0;
-  background: white;
+  background: var(--surface);
 }
 header {
   top: 0;
@@ -96,21 +104,21 @@ header {
   width: 100%;
   padding-right: 2.5vw;
   gap: 16px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border);
 }
 header button {
-  color: var(--ink);
+  color: var(--text-secondary);
   font-weight: 400;
 }
 .brand {
   width: var(--rail);
   align-self: stretch;
-  background: var(--forest);
+  background: var(--secondary);
   display: flex;
   flex-direction: column;
   justify-content: center;
   padding-left: 30px;
-  color: white;
+  color: var(--surface);
   position: relative;
 }
 .brand:before {
@@ -119,7 +127,7 @@ header button {
   left: 17px;
   height: 36px;
   width: 3px;
-  background: var(--sun);
+  background: var(--accent);
 }
 .brand b {
   font-size: 19px;
@@ -131,28 +139,28 @@ footer small,
 nav small {
   display: block;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .brand small {
-  color: #d2e6df;
+  color: var(--border);
 }
 .system {
   font-size: 16px;
   letter-spacing: -0.3px;
   font-weight: 500;
-  color: var(--heading);
+  color: var(--text-primary);
 }
 .mode {
   margin-left: auto;
-  color: #705318;
-  background: #fff8df;
+  color: var(--secondary);
+  background: var(--background);
   font-size: 10px;
   font-weight: 550;
   letter-spacing: 0.065em;
   padding: 6px 10px;
 }
 #profile {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--border);
   padding-left: 22px;
 }
 #profile svg:last-child {
@@ -160,8 +168,8 @@ nav small {
 }
 sup,
 nav b {
-  background: var(--accent);
-  color: white;
+  background: var(--danger-text);
+  color: var(--surface);
   padding: 1px 6px;
   font-size: 11px;
   font-weight: 500;
@@ -173,7 +181,7 @@ aside {
   top: var(--top);
   bottom: 0;
   width: var(--rail);
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   overflow: auto;
@@ -185,7 +193,7 @@ aside {
   font-size: 10px;
   letter-spacing: 0.14em;
   font-weight: 550;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 nav button,
 footer {
@@ -194,34 +202,34 @@ footer {
   gap: 14px;
   text-align: left;
   font-weight: 400;
-  color: var(--ink);
+  color: var(--text-secondary);
 }
 nav button svg {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 nav button[aria-current] {
   background: var(--tint);
   border-left: 3px solid var(--accent);
   padding-left: 11px;
-  color: var(--accent);
+  color: var(--secondary);
   font-weight: 550;
 }
 nav button[aria-current] svg,
 footer svg {
-  color: var(--accent);
+  color: var(--primary);
 }
 nav button:disabled,
 nav button:disabled svg {
-  color: #677573;
+  color: var(--text-muted);
 }
 nav button b {
   margin-left: auto;
   background: var(--tint);
-  color: var(--accent);
+  color: var(--secondary);
   font-size: 12px;
 }
 footer {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
   margin-top: auto;
   font-size: 13px;
   padding-block: 22px;
@@ -240,7 +248,7 @@ main > * {
 h1,
 h2,
 h3 {
-  color: var(--heading);
+  color: var(--text-primary);
   font-weight: 520;
   line-height: 1.25;
 }
@@ -251,11 +259,11 @@ h1 {
   font-weight: 480;
 }
 .heading span {
-  color: var(--muted);
+  color: var(--text-secondary);
   font-size: 13px;
 }
 #reload {
-  border-left: 1px solid #cdd8d5;
+  border-left: 1px solid var(--border);
   margin-left: 6px;
   padding-left: 18px;
 }
@@ -269,8 +277,8 @@ h1 {
 }
 section,
 .fleet {
-  background: white;
-  border: 1px solid var(--line);
+  background: var(--surface);
+  border: 1px solid var(--border);
   min-width: 0;
 }
 .fleet {
@@ -284,7 +292,7 @@ section,
   padding: 24px var(--pad);
   position: relative;
   text-align: left;
-  color: var(--ink);
+  color: var(--text-secondary);
   font-size: 14px;
   font-weight: 430;
 }
@@ -292,25 +300,25 @@ section,
   position: absolute;
   content: "";
   inset: 18% auto 18% 0;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--border);
 }
 .tile span svg {
-  color: var(--tone);
+  color: var(--bar);
 }
-.green {
-  --tone: var(--ok);
-  --soft: #e7f4ee;
-  --bar: #238264;
+.success {
+  --tone: var(--success-text);
+  --soft: var(--success-soft);
+  --bar: var(--success);
 }
-.red {
-  --tone: var(--bad);
-  --soft: #fbeeed;
-  --bar: #c76058;
+.danger {
+  --tone: var(--danger-text);
+  --soft: var(--danger-soft);
+  --bar: var(--danger);
 }
-.gold {
-  --tone: var(--warn);
-  --soft: #fff5df;
-  --bar: #d69c32;
+.info {
+  --tone: var(--info-text);
+  --soft: var(--info-soft);
+  --bar: var(--info);
 }
 .tile strong,
 .total strong {
@@ -320,16 +328,16 @@ section,
   line-height: 1.1;
   margin: 14px 0 7px;
   letter-spacing: -0.045em;
-  color: var(--heading);
+  color: var(--text-primary);
 }
 .tile small {
   font-size: 12px;
   font-weight: 400;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .bar {
   margin-top: 13px;
-  background: #eef2f1;
+  background: var(--background);
   height: 3px;
 }
 .bar div {
@@ -337,30 +345,30 @@ section,
   background: var(--bar);
 }
 .total {
-  color: white;
-  background: var(--forest);
+  color: var(--surface);
+  background: var(--secondary);
   overflow: hidden;
 }
 .total:hover:enabled {
-  background: var(--accent);
+  background: var(--primary);
 }
 .total strong {
   font-size: 52px;
-  color: white;
+  color: var(--surface);
   font-weight: 440;
 }
 .total span:last-of-type {
   font-size: 13px;
-  color: #f0faf6;
+  color: var(--surface);
   margin-top: 13px;
 }
 .total span svg {
-  color: var(--sun);
+  color: var(--info);
   width: 17px;
 }
 .total:focus-visible,
 .primary:focus-visible {
-  outline-color: var(--sun);
+  outline-color: var(--surface);
 }
 .drawing {
   position: absolute;
@@ -368,7 +376,7 @@ section,
   height: auto;
   right: 3%;
   top: 22%;
-  color: #92c7b8;
+  color: #94b8d9;
   pointer-events: none;
 }
 .wide {
@@ -388,7 +396,7 @@ h2 button,
 h2 select {
   margin-left: auto;
   font-size: 13px;
-  color: var(--accent);
+  color: var(--secondary);
   letter-spacing: 0;
 }
 h2 button {
@@ -398,16 +406,16 @@ h2 button svg {
   width: 16px;
 }
 h2 select {
-  color: var(--ink);
+  color: var(--text-secondary);
   font-weight: 400;
   min-height: 32px;
-  border-color: #cbd7d4;
+  border-color: var(--border);
 }
 .plot {
   height: 169px;
   position: relative;
   margin: 20px 42px 55px 58px;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 12px;
 }
 .plot svg {
@@ -430,8 +438,8 @@ h2 select {
   top: 116%;
 }
 .plot b {
-  background: white;
-  border: 2px solid var(--accent);
+  background: var(--surface);
+  border: 2px solid var(--info-text);
   border-radius: 50%;
   width: 9px;
   height: 9px;
@@ -443,21 +451,21 @@ h2 select {
   padding: 10px 0;
   gap: 14px;
   font-weight: 400;
-  color: var(--ink);
+  color: var(--text-secondary);
   text-align: left;
 }
 .metric + .metric {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
 }
 .metric strong {
   margin-left: auto;
-  color: var(--heading);
+  color: var(--text-primary);
   font-size: 22px;
   letter-spacing: -0.03em;
   font-weight: 480;
 }
 .metric svg {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .metric svg:last-child {
   width: 15px;
@@ -485,17 +493,17 @@ th:last-child {
   padding-right: var(--pad);
 }
 tr + tr {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
 }
 th {
-  background: #f8faf9;
-  color: var(--muted);
+  background: var(--tint);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 500;
 }
 td button {
   padding: 3px 0;
-  color: var(--accent);
+  color: var(--secondary);
 }
 .wide table {
   font-size: 13px;
@@ -509,8 +517,8 @@ td button {
   font-size: 12px;
   font-weight: 450;
   padding: 4px 8px;
-  color: var(--tone, #48546e);
-  background: var(--soft, #f0f3f7);
+  color: var(--tone, var(--text-secondary));
+  background: var(--soft, var(--tint));
 }
 article {
   position: relative;
@@ -528,7 +536,7 @@ article:before {
   top: 14px;
   width: 7px;
   height: 7px;
-  background: var(--accent);
+  background: var(--info);
 }
 article:not(:last-child):after {
   content: "";
@@ -536,12 +544,12 @@ article:not(:last-child):after {
   top: 24px;
   bottom: -10px;
   left: 3px;
-  border-left: 1px solid #cfdfda;
+  border-left: 1px solid var(--border);
 }
 article small,
 time {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 time {
   white-space: nowrap;
@@ -552,24 +560,24 @@ article small {
 }
 article strong {
   font-weight: 550;
-  color: var(--heading);
+  color: var(--text-primary);
 }
 .primary,
 #toast:not(:empty) {
-  background: var(--accent);
-  color: white;
+  background: var(--secondary);
+  color: var(--surface);
   padding: 12px 18px;
 }
 .primary:hover:enabled {
-  background: var(--forest);
+  background: var(--primary);
 }
 #filters {
   padding: var(--pad);
   gap: 18px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border);
 }
 #results p {
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 13px;
   margin-block: 18px;
   padding-inline: var(--pad);
@@ -595,8 +603,8 @@ label {
 }
 select,
 input {
-  background: white;
-  border: 1px solid var(--edge);
+  background: var(--surface);
+  border: 1px solid var(--text-muted);
   padding: 8px;
   min-height: 40px;
   font-size: 14px;
@@ -606,17 +614,17 @@ input {
 section p,
 .empty {
   padding: 0 20px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 dialog {
   border: 0;
   padding: 0;
   width: min(94%, 590px);
-  color: var(--ink);
+  color: var(--text-secondary);
   max-height: 88vh;
 }
 dialog::backdrop {
-  background: #14292599;
+  background: #142d4c99;
 }
 .body {
   padding: 22px;
@@ -646,7 +654,7 @@ dialog form button {
   justify-content: center;
 }
 [role="alert"] {
-  color: var(--bad);
+  color: var(--danger-text);
 }
 #toast:not(:empty) {
   position: fixed;
@@ -655,7 +663,7 @@ dialog form button {
 }
 .skeleton {
   height: 180px;
-  background: var(--line);
+  background: var(--border);
   padding: 20px;
 }
 @media (min-width: 961px) {
@@ -807,7 +815,7 @@ dialog form button {
     display: none;
   }
   .tile:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--border);
   }
   .tile span,
   .total span {
@@ -912,7 +920,7 @@ dialog form button {
   header {
     position: static;
     color: black;
-    background: white;
+    background: var(--surface);
   }
   main {
     margin: 0;
@@ -1004,7 +1012,7 @@ dialog form button {
     grid-column: 2;
     grid-row: 1;
     text-align: right;
-    color: var(--muted);
+    color: var(--text-muted);
     font-size: 12px;
   }
 }
