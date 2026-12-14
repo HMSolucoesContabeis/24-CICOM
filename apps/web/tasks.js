@@ -12,32 +12,6 @@ import {
 
 export const activeTasks = (db) =>
   (db.tasks || []).filter((t) => t.status !== "Resolvida");
-export function taskPanel(db, user) {
-  return `<section class="tasks"><h2>Pendências administrativas${allowed(user.role, "createTask") ? '<button id="new-task" class="primary">Nova pendência</button>' : ""}</h2>
-<form id="task-filter">${input("query", "Pesquisar pendências", "", "search")}${select("state", "Situação", ["Ativas", ...taskStates], "Ativas")}<button type="reset">Limpar</button></form><div id="task-list"></div></section>`;
-}
-export function taskRows(db, form) {
-  const { query, state } = Object.fromEntries(new FormData(form));
-  const items = (state === "Ativas" ? activeTasks(db) : db.tasks || []).filter(
-    (t) =>
-      (!state || state === "Ativas" || state === t.status) &&
-      [t.prefix, t.title, t.owner, t.note]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-  );
-  return table(
-    ["Abertura", "Viatura", "Pendência", "Responsável", "Situação", "Detalhes"],
-    items.map((t) => [
-      stamp(t.date),
-      esc(t.prefix),
-      esc(t.title),
-      esc(t.owner),
-      badge(t.status),
-      `<button data-task="${esc(t.id)}">Abrir</button>`,
-    ]),
-  );
-}
 export function newTask(db, user) {
   return `<form id="save" data-action="createTask">${input("title", "Descrição", "", "text", true)}${select("prefix", "Viatura", ["Sem vínculo", ...db.vehicles.map((v) => v.prefix)], "", false)}${input("owner", "Responsável", user.name, "text", true)}<button class="primary">Registrar pendência</button></form>`;
 }

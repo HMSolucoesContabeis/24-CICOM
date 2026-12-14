@@ -31,12 +31,12 @@ export function dashboard(db, n, goal) {
      "inbox",
      "Pendentes de conferência",
      count(c.filter((x) => x.status === "Pendente")),
-     4,
+     2,
    ],
  ]
    .map(
      ([ic, title, value, id], i) =>
-       `<button class="metric" data-go="${id}" data-start="${start}" data-repeat="${i === 2 ? "sim" : ""}">${icon(ic)}${title}<strong>${value}</strong>${icon("chevron-right")}</button>`,
+       `<button class="metric" data-go="${id}" data-status="${i === 3 ? "Pendente" : ""}" data-start="${start}" data-repeat="${i === 2 ? "sim" : ""}">${icon(ic)}${title}<strong>${value}</strong>${icon("chevron-right")}</button>`,
    )
    .join("")}</section>
  <section class="wide"><h2>Últimas ocorrências<button data-go="5">Ver todas ${icon("arrow-right")}</button></h2>

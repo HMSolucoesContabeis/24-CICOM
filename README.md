@@ -17,7 +17,7 @@ Para validar, execute `npm test`. A suíte usa Chromium em /usr/bin/chromium ou 
 
 ## Operação em demonstração
 
-Use o sino para conferir respostas pendentes. Abra uma viatura para consultar históricos. Defeitos e Manutenção compartilham o registro para evitar cópias divergentes. Abra a ocorrência, escolha a situação e registre a providência. A restrição do veículo depende de decisão administrativa. O perfil de demonstração é Administrador. Relatórios filtram defeitos por registro e permitem impressão pelo navegador. A agenda permanece desabilitada e nenhuma falta é inferida.
+Use o sino para conferir respostas pendentes. Abra uma viatura para consultar históricos. Defeitos reúne as atividades e o acompanhamento de manutenção. Abra a ocorrência, escolha a situação e registre a providência. A restrição do veículo depende de decisão administrativa. O perfil de demonstração é Administrador. Relatórios filtram defeitos por registro e permitem impressão pelo navegador. A agenda permanece desabilitada e nenhuma falta é inferida.
 
 ## Limites e implantação futura
 
@@ -30,7 +30,7 @@ Não implantar em produção. Os cinco arquivos legados citados no plano não es
 
 ## Validação local
 
-A suíte verifica 8 módulos em 7 larguras, pesquisa, recorrência, cadastro, armazenamento, escape de HTML, conferência e mudança de situação. Testes Node verificam duplicidade por ID, preservação de respostas, escopo de perfis, agenda e recusa do backend com serviços simulados. Não houve teste com Workspace real nem certificação WCAG.
+A suíte verifica 6 módulos em 7 larguras, pesquisa, recorrência, cadastro, armazenamento, escape de HTML, conferência e mudança de situação. Testes Node verificam duplicidade por ID, preservação de respostas, escopo de perfis, agenda e recusa do backend com serviços simulados. Não houve teste com Workspace real nem certificação WCAG.
 
 ### Ficha de viatura
 Em Viaturas, use Abrir para acessar o histórico e os registros vinculados. Administradores podem editar a identificação interna opcional e única, modelo e observações. O prefixo é a chave de vínculo e permanece fixo. O histórico registra valores anteriores e novos. A versão do cadastro detecta edições desatualizadas ao salvar na demonstração. O armazenamento local não oferece transações entre abas.
@@ -38,5 +38,7 @@ Em Viaturas, use Abrir para acessar o histórico e os registros vinculados. Admi
 ### Checklists e conferências
 Filtre pela data de envio em Manaus, viatura, situação, turno e presença de relato. Os totais acompanham a seleção. Campos de serviço e turno sem valor permanecem sem preenchimento. Em Abrir, confira as respostas originais e inclua uma observação opcional. Operadores e administradores podem confirmar uma vez por ciclo. Apenas administradores podem reabrir com motivo obrigatório. A reabertura devolve o registro às pendências e mantém as decisões anteriores no histórico. A conferência não altera defeitos nem a disponibilidade da viatura. A demonstração guarda tudo no navegador e não consulta o Forms.
 
-### Pendências administrativas
-Em Pendências, a aba Conferências lista os checklists pendentes. Em Administrativas, operadores e administradores podem abrir uma pendência com descrição, responsável e vínculo opcional a uma viatura. Para acompanhar, abra o registro, informe a providência e confirme a situação. O filtro Ativas reúne abertas e em andamento. Use Resolvida para consultar o histórico ou reabrir como administrador, com justificativa. Consulta tem acesso de leitura. O responsável é um texto de demonstração e não recebe mensagens. O sino soma conferências e pendências administrativas ativas. Não há geração por escala ou horário.
+### Atividades em Defeitos
+A grade unificada ordena os registros por data de abertura, com os mais recentes primeiro em cada grupo e os resolvidos no fim. Pesquise pelo prefixo, descrição, situação ou responsável e filtre por categoria. O sino seleciona pendências administrativas e conferências abertas. O indicador de manutenção mostra as ocorrências em manutenção ou aguardando peça.
+
+Nova pendência permite indicar responsável e viatura opcional. Marcar a caixa abre a confirmação correspondente. Conferir uma resposta e resolver o defeito associado são decisões independentes. A liberação exige administrador e providência registrada. Ocorrências liberadas ficam encerradas. Administradores podem reabrir pendências e conferências com justificativa. Não há notificações externas nem geração de faltas por horário.

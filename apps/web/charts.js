@@ -29,7 +29,7 @@ export function distribution(vehicles) {
  <div class="ring" aria-hidden="true"><svg viewBox="0 0 120 120" fill="none" stroke-width="13">
  ${segments || '<circle cx="60" cy="60" r="52" stroke="var(--border)"/>'}</svg>
  <div>${items[0].percent}<small>em operação</small></div></div>
- ${items.map(({ label, count, percent, tone }, i) => `<button class="tile ${tone}" data-go="${i === 1 ? 6 : 1}" data-status="${i === 1 ? "" : label}"><span>${label}</span><strong>${count}</strong><small>${percent}</small></button>`).join("")}</div>`;
+ ${items.map(({ label, count, percent, tone }, i) => `<button class="tile ${tone}" data-go="${i === 1 ? 5 : 1}" data-maintenance="${i === 1 ? "yes" : ""}" data-status="${i === 1 ? "" : label}"><span>${label}</span><strong>${count}</strong><small>${percent}</small></button>`).join("")}</div>`;
 }
 
 export function activity(rows, n, goal) {

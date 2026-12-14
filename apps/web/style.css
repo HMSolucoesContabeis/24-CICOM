@@ -1410,51 +1410,18 @@ dialog summary {
 dialog dd {
   white-space: pre-wrap;
 }
-.queue {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
-}
-.queue button {
-  padding: 11px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-.queue button[aria-pressed="true"] {
-  color: white;
-  background: var(--secondary);
-}
-.queue button[aria-pressed="true"]:hover {
-  background: var(--primary);
-}
-.tasks h2 {
-  flex-wrap: wrap;
-  padding-block: 14px;
-}
-.tasks td:nth-child(3) {
-  white-space: normal;
-  min-width: 180px;
-  overflow-wrap: anywhere;
-}
-#task-filter {
-  padding: 0 var(--pad) 22px;
-}
 #results td:first-child,
-.tasks td:nth-child(2),
 .wide td button,
 dialog td:nth-child(2) {
   color: var(--text-primary);
   font-weight: 550;
 }
 #results td:nth-child(4),
-.tasks td:nth-child(3),
 .wide td:nth-child(2),
 dialog td:first-child {
   font-size: 12px;
 }
 #results td:nth-child(4),
-.tasks td:nth-child(3),
 .wide td:nth-child(2),
 dialog td:nth-child(2) {
   white-space: normal;
@@ -1476,4 +1443,106 @@ td:last-child button:focus-visible {
   background: var(--danger-text);
   border-color: var(--danger-text);
   color: var(--surface);
+}
+.activity-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--pad);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.activity-tools button {
+  margin-right: auto;
+  min-height: 40px;
+  padding-block: 8px;
+}
+.activity-tools label {
+  flex: 0 1 218px;
+}
+.activity-tools input {
+  width: min(100%, 290px);
+}
+.activity-tools select {
+  width: 100%;
+}
+.activity td:nth-child(3) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 170px;
+  max-width: 36ch;
+  color: var(--secondary);
+  font-weight: 500;
+}
+.activity small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.activity td label {
+  display: flex;
+  align-items: center;
+  font-weight: 400;
+  font-size: 12px;
+  gap: 10px;
+}
+.activity input[type="checkbox"] {
+  appearance: auto;
+  accent-color: var(--info-text);
+  min-height: 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+}
+.activity input:disabled {
+  cursor: default;
+}
+.activity tr:has(:checked) {
+  background: var(--tint);
+}
+@media (max-width: 735px) {
+  .activity-tools label,
+  .activity-tools input {
+    flex: 1 1 100%;
+  }
+  .activity-tools button {
+    order: 3;
+  }
+  .activity table,
+  .activity tbody {
+    display: block;
+  }
+  .activity thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
+  }
+  .activity tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 16px;
+    gap: 10px;
+    align-items: center;
+    border-top: 1px solid var(--border);
+  }
+  .activity tbody tr td {
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .activity td:nth-child(3) {
+    grid-column: 1/-1;
+    max-width: none;
+  }
+  .activity td:last-child button {
+    margin-left: auto;
+  }
+  .activity td:nth-child(2) {
+    text-align: right;
+    font-size: 12px;
+  }
 }

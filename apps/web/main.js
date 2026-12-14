@@ -1,10 +1,5 @@
-import {
-  activeTasks,
-  taskPanel,
-  taskRows,
-  newTask,
-  taskDetail,
-} from "./tasks.js";
+import { activityPanel, activityRows } from "./activity.js";
+import { activeTasks, newTask, taskDetail } from "./tasks.js";
 import "./style.css";
 import {
   FEATURES,
@@ -65,9 +60,9 @@ const groups = { 0: "Painel", 1: "Operação", 7: "Administração" };
 const pending = () => db.checks.filter((r) => r.status === "Pendente");
 function shell() {
   $("header").innerHTML =
-    `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : "PRODUÇÃO"}</div>${user ? `<button aria-label="Notificações" data-go="4">${icon("bell")}<sup>${pending().length + activeTasks(db).length}</sup></button><button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
+    `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : "PRODUÇÃO"}</div>${user ? `<button aria-label="Notificações" data-go="5" data-pending="yes">${icon("bell")}<sup>${pending().length + activeTasks(db).length}</sup></button><button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
   $("aside").innerHTML =
-    `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i ? 'aria-current="page"' : ""} ${i === 3 && !FEATURES.schedule ? "disabled" : ""}>${icon(symbols[i])}<span>${p}${i === 3 ? "<small>Indisponível</small>" : ""}</span>${i === 4 && db ? `<b>${pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
+    `<nav>${pages.map((p, i) => ([4, 6].includes(i) ? "" : `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i ? 'aria-current="page"' : ""} ${i === 3 && !FEATURES.schedule ? "disabled" : ""}>${icon(symbols[i])}<span>${p}${i === 3 ? "<small>Indisponível</small>" : ""}</span>${i === 5 && db ? `<b>${pending().length + activeTasks(db).length}</b>` : ""}</button>`)).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
   icons();
 }
 function navigate(i, f = {}) {
@@ -103,11 +98,10 @@ const serviceDate = (value) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value)
     ? value.split("-").reverse().join("/")
     : value;
-function queueTabs() {
-  return `<div class="queue"><button data-go="4" aria-pressed="${!filters.admin}">Conferências (${pending().length})</button><button data-admin="yes" aria-pressed="${!!filters.admin}">Administrativas (${activeTasks(db).length})</button></div>`;
-}
-function refreshTasks() {
-  $("#task-list").innerHTML = taskRows(db, $("#task-filter"));
+function refreshActivity() {
+  filters.q = $("#activity-search").value;
+  filters.category = $(".activity select").value;
+  $("#results").innerHTML = activityRows(db, user, filters);
 }
 function list() {
   const data = rows(),
@@ -197,10 +191,10 @@ function render() {
             ["E-mails", "Desativados"],
             ["Dados", DEMO ? "Somente neste navegador" : "Institucional"],
           ])}<!--LOCAL_DOWNLOAD--><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
-        : page === 4
-          ? queueTabs() + (filters.admin ? taskPanel(db, user) : list())
+        : page === 5
+          ? activityPanel(db, user, filters)
           : list());
-  if ($("#task-filter")) refreshTasks();
+  if (page === 5) refreshActivity();
   if ($("#filters")) results();
   icons();
 }
@@ -366,7 +360,36 @@ async function load() {
       '<p role="alert">Não foi possível carregar os dados. Verifique o acesso e a configuração.</p><button id="reload">Tentar novamente</button>';
   }
 }
+function openActivity({ kind, key }, resolve = false) {
+  if (kind === "task") {
+    const t = db.tasks.find((t) => t.id === key);
+    modal(key, taskDetail(t, db, user));
+    if (resolve && t.status !== "Resolvida")
+      $("#save [name=status]").value = "Resolvida";
+  } else if (kind === "check") {
+    const row = db.checks.find((c) => c.id === key);
+    detail(row, 2);
+    if (resolve && row.review) $("dialog details").open = true;
+  } else {
+    const row = db.faults.find((f) => f.id === key);
+    detail(row, 5);
+    if (resolve) {
+      $("#save [name=status]").value = "Liberada";
+      $("#save button").textContent = "Confirmar liberação";
+      $("#save").insertAdjacentHTML(
+        "beforebegin",
+        '<p class="notice">A liberação encerra este registro. Outras restrições ativas permanecem válidas.</p>',
+      );
+    }
+  }
+}
 document.addEventListener("click", (e) => {
+  if (e.target.matches(".activity input[type=checkbox]")) {
+    e.preventDefault();
+    openActivity(e.target.dataset, true);
+    return;
+  }
+
   const b = e.target.closest("button");
   if (!b) return;
   const { go, status, start, end, repeat, id, fault, days } = b.dataset;
@@ -376,30 +399,17 @@ document.addEventListener("click", (e) => {
     );
   if (b.id === "reload") load();
   if (!db) return;
-  if (b.dataset.admin) navigate(4, { admin: true });
+  if (b.dataset.key) openActivity(b.dataset);
   if (b.id === "new-task")
     modal("Nova pendência administrativa", newTask(db, user));
-  if (b.dataset.task)
-    modal(
-      b.dataset.task,
-      taskDetail(
-        db.tasks.find((t) => t.id === b.dataset.task),
-        db,
-        user,
-      ),
-    );
   if (go !== undefined)
     navigate(+go, {
       status,
       start,
       end,
       repeat,
-      admin:
-        go === "4" &&
-        !b.closest(".queue") &&
-        !start &&
-        !pending().length &&
-        activeTasks(db).length > 0,
+      maintenance: b.dataset.maintenance,
+      pending: b.dataset.pending,
     });
   if (days) {
     $("#filters").elements.start.value = daysAgo(+days - 1);
@@ -461,7 +471,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") document.body.classList.remove("open");
 });
 document.addEventListener("input", (e) => {
-  if (e.target.form?.id === "task-filter") refreshTasks();
+  if (e.target.matches("#activity-search,.activity select")) refreshActivity();
   if (e.target.form?.id === "filters") results();
 });
 document.addEventListener("change", (e) => {
@@ -477,9 +487,6 @@ function setGoal(value) {
   render();
   $("#goal").focus();
 }
-document.addEventListener("reset", (e) => {
-  if (e.target.id === "task-filter") setTimeout(refreshTasks, 0);
-});
 document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.target;
@@ -495,12 +502,15 @@ document.addEventListener("submit", async (e) => {
     });
     db = data;
     dialog.close();
-    if (
+    if (page === 5) {
+      if (form.dataset.action === "createTask") filters = {};
+      render();
+    } else if (
       ["review", "reopen"].includes(form.dataset.action) &&
       [2, 4].includes(page)
     ) {
       shell();
-      if (page === 4) $(".queue").outerHTML = queueTabs();
+
       results();
       ($("#results button") || $("#filters input")).focus();
     } else if (form.dataset.action === "editVehicle") {

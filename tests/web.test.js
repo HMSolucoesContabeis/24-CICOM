@@ -82,7 +82,7 @@ test("fluxos de administração e responsividade", async (t) => {
   assert(await p.isDisabled('nav [data-go="3"]'));
   for (const width of [2560, 1920, 1366, 1024, 768, 390, 320]) {
     await p.setViewportSize({ width, height: 900 });
-    for (const i of [0, 1, 2, 4, 5, 6, 7, 8]) {
+    for (const i of [0, 1, 2, 5, 7, 8]) {
       if (width <= 960) await p.click("#menu");
       await nav(i);
       if (i === 0) {
@@ -169,7 +169,8 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.locator("[data-record]").first().click();
   await p.click("[data-return]");
   await p.click("#close");
-  await nav(4);
+  await nav(2);
+  await p.selectOption("[name=status]", "Pendente");
   assert.equal(await p.locator("#results tbody tr").count(), 5);
   await p.locator("td button").first().click();
   for (const width of [390, 1280]) {
@@ -203,34 +204,50 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.click("#save button");
   assert.equal(await p.inputValue("[name=status]"), "Conferido");
   assert.equal(await p.locator("#results tbody tr").count(), 0);
-  await nav(4);
+  await nav(2);
+  await p.selectOption("[name=status]", "Pendente");
   assert.equal(await p.locator("#results tbody tr").count(), 5);
   await p.selectOption("[name=issue]", "Com relato");
   assert.equal(await p.locator("#results tbody tr").count(), 4);
   await p.selectOption("[name=shift]", "Não informado");
   assert.equal(await p.locator("#results tbody tr").count(), 4);
 
-  await p.click("[data-admin]");
+  await nav(5);
   await p.click("#new-task");
   await p.fill("#save [name=title]", "Checar cadastro");
   await p.click("#save button");
   assert.equal(await p.textContent("header sup"), "6");
   await p.reload();
-  await nav(4);
-  await p.click("[data-admin]");
-  await p.fill("[name=query]", "Checar");
-  await p.click("[data-task]");
-  await p.selectOption("#save [name=status]", "Resolvida");
+  await nav(5);
+  await p.fill("#activity-search", "Checar");
+  await p.click("input[data-kind=task]");
+  assert.equal(await p.inputValue("#save [name=status]"), "Resolvida");
   await p.fill("#save [name=note]", "Cadastro verificado");
   await p.click("#save button");
   assert.equal(await p.textContent("header sup"), "5");
-  assert.equal(await p.locator("[data-task]").count(), 0);
-  await p.selectOption("#task-filter [name=state]", "Resolvida");
-  await p.click("[data-task]");
+  assert(await p.isChecked("input[data-kind=task]"));
+  await p.click("button[data-kind=task]");
   assert.match(await p.innerText("dialog"), /Cadastro verificado/);
   await p.click("#close");
-  await nav(6);
-  await p.locator("td button").first().click();
+  await p.fill("#activity-search", "");
+  const flags = await p
+    .locator(".activity input[type=checkbox]")
+    .evaluateAll((els) => els.map((e) => e.checked));
+  assert.deepEqual(flags, [...flags].sort());
+  assert.equal(
+    await p.locator('nav [data-go="4"],nav [data-go="6"]').count(),
+    0,
+  );
+  await p.selectOption(".activity select", "Elétrica");
+  assert((await p.locator(".activity tbody tr").count()) > 0);
+  await p.locator("input[data-kind=fault]").first().click();
+  assert.equal(await p.inputValue("#save [name=status]"), "Liberada");
+  await p.click("#close");
+  assert.equal(
+    await p.locator("input[data-kind=fault]").first().isChecked(),
+    false,
+  );
+  await p.locator("button[data-kind=fault]").first().click();
   await p.fill("[name=note]", "teste");
   await p.selectOption("#save [name=status]", "Indisponível");
   await p.click("#save button");
