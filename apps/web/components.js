@@ -106,6 +106,6 @@ export const timeline = (rows) =>
   rows
     .map(
       (r) =>
-        `<article><span>${icon("history")}</span><div><strong>${esc(r.prefix)} · ${esc(r.status)}</strong><small>${esc(r.note)} · ${esc(r.user)} · ${stamp(r.date)}</small></div></article>`,
+        `<article><div><strong>${esc(r.prefix)}</strong> · ${esc(r.status)}<small>${r.note ? esc(r.note) + " · " : ""}${esc(r.user)}</small></div><time>${stamp(r.date)}</time></article>`,
     )
     .join("") || empty;

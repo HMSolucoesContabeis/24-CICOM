@@ -35,6 +35,14 @@ test("fluxos de administração e responsividade", async (t) => {
     for (const i of [0, 1, 2, 4, 5, 6, 7, 8]) {
       if (width <= 960) await p.click("#menu");
       await nav(i);
+      if (i === 0) {
+        assert(
+          await p
+            .locator(".wide .scroll")
+            .evaluate((el) => el.scrollWidth <= el.clientWidth),
+          "Ocorrências em " + width,
+        );
+      }
       assert.equal(
         await p.textContent("h1"),
         [
@@ -94,4 +102,39 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.goto(url + "/gas");
   await p.waitForSelector("[role=alert]");
   assert.equal(await p.locator(".total").count(), 0);
+});
+
+test("contraste dos textos principais e de situação", () => {
+  const css = readFileSync("apps/web/style.css", "utf8");
+  const tokens = Object.fromEntries(
+    Array.from(css.matchAll(/--([a-z]+):\s*(#[0-9a-f]{6})/gi), (m) => [
+      m[1],
+      m[2],
+    ]),
+  );
+  function luminance(color) {
+    const channels = color
+      .slice(1)
+      .match(/../g)
+      .map((hex) => parseInt(hex, 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  }
+  for (const [fg, bg] of [
+    ["ink", "bg"],
+    ["heading", "bg"],
+    ["muted", "bg"],
+    ["accent", "tint"],
+    ["#ffffff", "forest"],
+    ["#ffffff", "accent"],
+    ["ok", "#e7f4ee"],
+    ["warn", "#fff5df"],
+    ["bad", "#fbeeed"],
+    ["#705318", "#fff8df"],
+  ]) {
+    const [light, dark] = [fg, bg]
+      .map((name) => luminance(tokens[name] || name))
+      .sort((a, b) => b - a);
+    assert((light + 0.05) / (dark + 0.05) >= 4.5, fg + " / " + bg);
+  }
 });
