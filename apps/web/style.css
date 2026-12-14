@@ -600,6 +600,12 @@ dt {
 }
 .settings dl {
   padding: 18px;
+  row-gap: 18px;
+  align-items: baseline;
+}
+.settings dd:not(:first-of-type) {
+  font-size: 13px;
+  line-height: 1.6;
 }
 dialog form {
   display: grid;
