@@ -34,7 +34,7 @@ export function activities(db) {
       Date.parse(b.r.date) - Date.parse(a.r.date),
   );
 }
-export function activityPanel(db, user, filters) {
+export function activityPanel(db, filters) {
   const categories = [...new Set(activities(db).map((a) => a.label))].sort();
   const scope = filters.repeat
     ? "Recorrências do período"
@@ -45,7 +45,7 @@ export function activityPanel(db, user, filters) {
         : filters.alerts
           ? "Notificações do sino"
           : "";
-  return `<section class="activity">${listTools({ action: allowed(user.role, "createTask") ? '<button class="primary" id="new-task">Nova pendência</button>' : "", placeholder: "Pesquisar atividades", query: filters.q, name: "category", options: categories, value: filters.category })}${scope ? `<button data-go="5"> ${scope} · Limpar filtro ×</button>` : ""}<div id="results"></div></section>`;
+  return `<section class="activity">${listTools({ placeholder: "Pesquisar atividades", query: filters.q, name: "category", options: categories, value: filters.category })}${scope ? `<button data-go="5"> ${scope} · Limpar filtro ×</button>` : ""}<div id="results"></div></section>`;
 }
 export function activityRows(db, user, f) {
   const q = (f.q || "").toLowerCase().trim();

@@ -595,17 +595,8 @@ article strong {
   margin: 0;
   gap: 0;
 }
-.print-criteria {
+.report-head {
   display: none;
-}
-@media print {
-  .print-criteria {
-    display: block;
-    overflow-wrap: anywhere;
-  }
-  #filters:has(#print) {
-    display: none;
-  }
 }
 #results p {
   color: var(--text-muted);
@@ -1057,32 +1048,6 @@ dialog form button {
   * {
     animation: none;
     transition: none;
-  }
-}
-@media print {
-  aside,
-  header button,
-  .tools,
-  td:last-child,
-  th:last-child {
-    display: none;
-  }
-  header {
-    position: static;
-    color: black;
-    background: var(--surface);
-  }
-  main {
-    margin: 0;
-    padding: 0;
-  }
-  .scroll {
-    overflow: visible;
-  }
-  td,
-  th {
-    white-space: normal;
-    padding: 5px;
   }
 }
 @media (max-width: 365px) {
@@ -1637,4 +1602,155 @@ td:last-child button:focus-visible {
   height: 17px;
   accent-color: var(--secondary);
   margin: 0;
+}
+@page {
+  size: A4 portrait;
+  margin: 15mm 14mm 17mm;
+  @bottom-left {
+    content: "24ª CICOM   /   Relatório de defeitos";
+    font: 8pt sans-serif;
+    color: #465c73;
+  }
+  @bottom-right {
+    content: counter(page) "  /  " counter(pages);
+    font: 8pt sans-serif;
+    color: #465c73;
+  }
+}
+@media print {
+  body:has(#print) {
+    background: white;
+    margin: 0;
+    padding: 0;
+    color: var(--secondary);
+    print-color-adjust: exact;
+  }
+  body:has(#print)
+    :is(
+      header,
+      aside,
+      .heading,
+      #filters,
+      #results > p:not(.empty),
+      td:last-child,
+      th:last-child
+    ) {
+    display: none;
+  }
+  body:has(#print) :is(main, section, #results, .scroll) {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    width: 100%;
+    max-width: none;
+  }
+  .report-head {
+    display: block;
+    break-inside: avoid;
+    break-after: avoid;
+  }
+  .report-brand,
+  .report-title,
+  .report-counts,
+  .report-counts span {
+    display: flex;
+    align-items: center;
+  }
+  .report-brand {
+    gap: 3mm;
+    font-size: 9pt;
+    border-left: 1mm solid var(--accent);
+    padding-left: 3mm;
+  }
+  .report-brand strong {
+    font-size: 12pt;
+    font-weight: 600;
+  }
+  .report-brand span,
+  .report-title small {
+    margin-left: auto;
+    font-size: 8.5pt;
+    color: var(--primary);
+    font-weight: 400;
+    text-align: right;
+  }
+  .report-title {
+    margin: 8mm 0 2mm;
+    font-size: 21pt;
+    font-weight: 500;
+  }
+  .report-title time {
+    font-weight: 500;
+    color: var(--secondary);
+  }
+  .print-criteria {
+    font-size: 9pt;
+    color: var(--primary);
+    overflow-wrap: anywhere;
+  }
+  .report-counts {
+    margin: 6mm 0;
+    border-block: 1px solid var(--border);
+    padding-block: 3mm;
+  }
+  .report-counts span {
+    flex: 1;
+    justify-content: space-between;
+    padding-inline: 4mm;
+    font-size: 9pt;
+    color: var(--primary);
+  }
+  .report-counts span + span {
+    border-left: 1px solid var(--border);
+  }
+  .report-counts b {
+    font-size: 14pt;
+    font-weight: 500;
+    color: var(--secondary);
+  }
+  .report-head ~ .scroll table {
+    table-layout: fixed;
+    border-bottom: 1px solid var(--border);
+  }
+  .report-head ~ .scroll thead {
+    display: table-header-group;
+  }
+  .report-head ~ .scroll tr {
+    break-inside: avoid;
+  }
+  #results:has(.report-head) :is(td, th) {
+    padding: 3mm 2mm;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 9pt;
+    line-height: 1.4;
+    vertical-align: top;
+    color: var(--secondary);
+  }
+  .report-head ~ .scroll th {
+    border-block: 1px solid var(--primary);
+    background: var(--background);
+  }
+  .report-head ~ .scroll th:nth-child(1) {
+    width: 15%;
+  }
+  .report-head ~ .scroll th:nth-child(2) {
+    width: 18%;
+  }
+  .report-head ~ .scroll th:nth-child(3) {
+    width: 18%;
+  }
+  .report-head ~ .scroll th:nth-child(5) {
+    width: 21%;
+  }
+  .report-head ~ .scroll .badge {
+    color: var(--secondary);
+    font-size: 9pt;
+    font-weight: 500;
+    white-space: normal;
+    background: none;
+    padding: 0;
+  }
 }

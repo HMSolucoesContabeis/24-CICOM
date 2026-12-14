@@ -1,7 +1,7 @@
 import { listTools } from "./components.js";
 import { preferences, readAlerts, saveAlerts } from "./preferences.js";
 import { activities, activityPanel, activityRows } from "./activity.js";
-import { activeTasks, newTask, taskDetail } from "./tasks.js";
+import { activeTasks, taskDetail } from "./tasks.js";
 import "./style.css";
 import {
   FEATURES,
@@ -133,7 +133,7 @@ function list() {
  ${report ? '<div class="tools"><button type="button" data-days="1">Hoje</button><button type="button" data-days="7">7 dias</button><button type="button" data-days="30">30 dias</button><button type="button" data-days="week">Esta semana</button><button type="button" data-days="month">Este mês</button></div>' : ""}
  <button type="button" data-go="${page}">Limpar filtros</button></div></form><div id="results"></div></section>`;
 }
-function printCriteria(f) {
+function printCriteria(f, records) {
   const format = (value) => value.split("-").reverse().join("/");
   const criteria = [
     f.start && "De " + format(f.start),
@@ -144,8 +144,19 @@ function printCriteria(f) {
     f.repeat && "Somente recorrentes",
     f.q.trim() && "Busca “" + f.q.trim() + "”",
   ].filter(Boolean);
-  return `<p class="print-criteria">Defeitos · ${esc(criteria.join(" · ") || "Todos os registros")}</p>`;
+  const vehicles = new Set(records.map((r) => r.prefix)).size;
+  const open = records.filter((r) => r.status !== "Liberada").length;
+  return `<div class="report-head">
+    <div class="report-brand"><strong>24ª CICOM</strong> Polícia Militar do Amazonas <span>${DEMO ? "Demonstração · Dados fictícios" : "Monitoramento da frota"}</span></div>
+    <div class="report-title">Relatório de defeitos<small>Emitido em Manaus<br><time>${fullStamp(Date.now())}</time></small></div>
+    <div class="print-criteria">${esc(criteria.join(" · ") || "Todos os registros")}</div>
+    <div class="report-counts"><span>Registros <b>${records.length}</b></span><span>Viaturas <b>${vehicles}</b></span><span>Em aberto <b>${open}</b></span><span>Encerrados <b>${records.length - open}</b></span></div>
+  </div>`;
 }
+window.addEventListener("beforeprint", () => {
+  const time = $(".report-head time");
+  if (time) time.textContent = fullStamp(Date.now());
+});
 function results() {
   const f = Object.fromEntries(new FormData($("#filters"))),
     repeat = new Set(recurring(db.faults));
@@ -156,7 +167,9 @@ function results() {
   if (page === 2)
     $("#pending-only").textContent =
       f.status === "Pendente" ? "Ver todos" : "Ver pendentes";
-  if (f.start && f.end && f.start > f.end) {
+  const invalid = Boolean(f.start && f.end && f.start > f.end);
+  if ($("#print")) $("#print").disabled = invalid;
+  if (invalid) {
     $("#results").innerHTML =
       '<p role="alert">A data inicial deve ser anterior ou igual à data final.</p>';
     return;
@@ -177,7 +190,7 @@ function results() {
     check = [2, 4].includes(page);
   if (check) filtered.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   $("#results").innerHTML =
-    (page === 7 ? printCriteria(f) : "") +
+    (page === 7 ? printCriteria(f, filtered) : "") +
     (check
       ? `<div class="review-summary"><span><b>${filtered.length}</b> checklists</span><span><b>${filtered.filter((r) => r.status === "Pendente").length}</b> aguardando conferência</span><span><b>${filtered.filter((r) => r.issue).length}</b> com relato de defeito</span></div>`
       : `<p>${filtered.length} registro(s) ${page === 7 ? " · " + unique(filtered.map((x) => x.prefix)).length + " viatura(s)" : ""}</p>`) +
@@ -205,7 +218,7 @@ function results() {
                 esc(r.shift) || "—",
               ]
             : [
-                stamp(r.date),
+                fullStamp(r.date),
                 esc(r.category),
                 esc(r.issue) + (repeat.has(r) ? " · Recorrente" : ""),
               ]),
@@ -232,7 +245,7 @@ function render() {
             ["Dados", DEMO ? "Somente neste navegador" : "Institucional"],
           ])}<!--LOCAL_DOWNLOAD--></section>${preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
         : page === 5
-          ? activityPanel(db, user, filters)
+          ? activityPanel(db, filters)
           : list());
   if (page === 5) refreshActivity();
   if ($("#filters")) results();
@@ -440,8 +453,6 @@ document.addEventListener("click", (e) => {
   if (b.id === "reload") load();
   if (!db) return;
   if (b.dataset.key) openActivity(b.dataset);
-  if (b.id === "new-task")
-    modal("Nova pendência administrativa", newTask(db, user));
   if (go !== undefined)
     navigate(+go, {
       status,
@@ -582,7 +593,6 @@ document.addEventListener("submit", async (e) => {
     db = data;
     dialog.close();
     if (page === 5) {
-      if (form.dataset.action === "createTask") filters = {};
       render();
     } else if (
       ["review", "reopen"].includes(form.dataset.action) &&

@@ -138,6 +138,13 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.emulateMedia({ media: "print" });
   assert(await p.isHidden("#filters"));
   assert(await p.isVisible(".print-criteria"));
+  assert(await p.isHidden("header"));
+  assert(await p.isVisible(".report-counts"));
+  assert(await p.isHidden("#results th:last-child"));
+  assert.equal(
+    Number(await p.textContent(".report-counts b")),
+    await p.locator("#results tbody tr").count(),
+  );
   assert.match(await p.textContent(".print-criteria"), /De .*Até/);
   await p.emulateMedia({ media: "screen" });
   await nav(0);
@@ -238,9 +245,26 @@ test("fluxos de administração e responsividade", async (t) => {
   assert.equal(await p.locator("#results tbody tr").count(), 4);
 
   await nav(5);
-  await p.click("#new-task");
-  await p.fill("#save [name=title]", "Checar cadastro");
-  await p.click("#save button");
+  assert.equal(await p.locator("#new-task").count(), 0);
+  await p.evaluate(() => {
+    const key = "cicom:demo:v1";
+    const data = JSON.parse(localStorage.getItem(key));
+    data.tasks = [
+      {
+        id: "ADM-1",
+        title: "Checar cadastro",
+        owner: "Equipe",
+        creator: "Equipe",
+        prefix: "Sem vínculo",
+        status: "Aberta",
+        date: new Date().toISOString(),
+        version: 0,
+      },
+    ];
+    localStorage.setItem(key, JSON.stringify(data));
+  });
+  await p.reload();
+  await p.waitForSelector("header sup");
   assert.equal(await p.textContent("header sup"), "6");
   await nav(8);
   assert.equal(await p.locator(".preferences details").count(), 3);

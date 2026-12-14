@@ -29,7 +29,6 @@ export function preferences(alerts, role) {
     ["Editar viaturas", "editVehicle"],
     ["Conferir checklists", "review"],
     ["Reabrir conferências", "reopen"],
-    ["Criar pendências", "createTask"],
     ["Resolver pendências", "moveTask", "Resolvida"],
     ["Reabrir pendências", "moveTask", "Aberta"],
   ];

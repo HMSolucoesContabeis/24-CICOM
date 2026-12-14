@@ -41,7 +41,7 @@ Filtre pela data de envio em Manaus, viatura, situação, turno e presença de r
 ### Atividades em Defeitos
 A grade unificada ordena os registros por data de abertura, com os mais recentes primeiro em cada grupo e os resolvidos no fim. Pesquise pelo prefixo, descrição, situação ou responsável e filtre por categoria. Por padrão, o sino seleciona pendências administrativas e conferências abertas. O indicador de manutenção mostra as ocorrências em manutenção ou aguardando peça.
 
-Nova pendência permite indicar responsável e viatura opcional. Marcar a caixa abre a confirmação correspondente. Conferir uma resposta e resolver o defeito associado são decisões independentes. A liberação exige administrador e providência registrada. Ocorrências liberadas ficam encerradas. Administradores podem reabrir pendências e conferências com justificativa. Não há notificações externas nem geração de faltas por horário.
+A grade mantém as pendências existentes sem oferecer criação manual. A ingestão por e-mail ainda não está ativa. Marcar a caixa abre a confirmação correspondente. Conferir uma resposta e resolver o defeito associado são decisões independentes. A liberação exige administrador e providência registrada. Ocorrências liberadas ficam encerradas. Administradores podem reabrir pendências e conferências com justificativa. Não há notificações externas nem geração de faltas por horário.
 
 ### Configurações e avisos locais
 

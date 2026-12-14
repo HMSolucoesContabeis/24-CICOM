@@ -12,9 +12,6 @@ import {
 
 export const activeTasks = (db) =>
   (db.tasks || []).filter((t) => t.status !== "Resolvida");
-export function newTask(db, user) {
-  return `<form id="save" data-action="createTask">${input("title", "Descrição", "", "text", true)}${select("prefix", "Viatura", ["Sem vínculo", ...db.vehicles.map((v) => v.prefix)], "", false)}${input("owner", "Responsável", user.name, "text", true)}<button class="primary">Registrar pendência</button></form>`;
-}
 export function taskDetail(t, db, user) {
   const options = taskStates.filter(
     (s) =>
