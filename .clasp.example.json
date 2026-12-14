@@ -1,0 +1,8 @@
+{
+  "scriptId": "SUBSTITUA_PELO_ID_DO_SCRIPT",
+  "rootDir": "dist/gas",
+  "scriptExtensions": [".gs"],
+  "htmlExtensions": [".html"],
+  "jsonExtensions": [".json"],
+  "skipSubdirectories": true
+}

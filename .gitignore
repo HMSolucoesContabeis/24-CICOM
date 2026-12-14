@@ -5,3 +5,5 @@ dist/
 .clasp.json
 .clasprc.json
 *.log
+.gas-backups/
+.clasp-credentials/
