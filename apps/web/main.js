@@ -118,7 +118,7 @@ function list() {
  <section><form id="filters">${input("q", "Pesquisa", "", "search")}${select("prefix", "Viatura", unique(data.map((r) => r.prefix)))}${select("status", "Situação", page === 2 ? ["Pendente", "Conferido"] : unique(data.map((r) => r.status)), filters.status)}
  ${fault ? select("category", "Categoria", unique(data.map((r) => r.category))) + select("repeat", "Recorrente", ["sim"], filters.repeat) : ""}
  ${checks ? select("issue", "Possível defeito", ["Com relato", "Sem relato"]) + select("shift", "Turno", unique(data.map((r) => r.shift || "Não informado"))) : ""}
- ${input("start", checks ? "Envio de" : "De", filters.start, "date")}${input("end", "Até", filters.end, "date")}<button type="button" data-go="${page}">Limpar</button></form><div id="results" class="${page === 1 ? "vehicle-list" : ""}"></div></section>`;
+ ${input("start", checks ? "Envio de" : "De", filters.start, "date")}${input("end", "Até", filters.end, "date")}<button type="button" data-go="${page}">Limpar</button></form><div id="results"></div></section>`;
 }
 function results() {
   const f = Object.fromEntries(new FormData($("#filters"))),

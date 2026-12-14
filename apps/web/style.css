@@ -441,12 +441,12 @@ h2 select {
 table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 14px;
+  font-size: 13px;
   text-align: left;
 }
 td,
 th {
-  padding: 15px 14px;
+  padding: 11px 14px;
   white-space: nowrap;
 }
 td:first-child,
@@ -462,17 +462,16 @@ tr + tr {
 }
 th {
   background: var(--tint);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  padding-block: 12px;
 }
 td button {
   padding: 3px 0;
   color: var(--secondary);
 }
-.wide table {
-  font-size: 13px;
-}
+
 .wide td:nth-child(2) {
   white-space: normal;
   min-width: 125px;
@@ -1441,36 +1440,39 @@ dialog dd {
 #task-filter {
   padding: 0 var(--pad) 22px;
 }
-.vehicle-list table {
-  font-size: 13px;
-}
-.vehicle-list th {
-  color: var(--text-primary);
-  font-weight: 600;
-  padding-block: 12px;
-}
-.vehicle-list td {
-  padding-block: 11px;
-}
-.vehicle-list td:first-child {
+#results td:first-child,
+.tasks td:nth-child(2),
+.wide td button,
+dialog td:nth-child(2) {
   color: var(--text-primary);
   font-weight: 550;
 }
-.vehicle-list td:nth-child(4) {
+#results td:nth-child(4),
+.tasks td:nth-child(3),
+.wide td:nth-child(2),
+dialog td:first-child {
   font-size: 12px;
+}
+#results td:nth-child(4),
+.tasks td:nth-child(3),
+.wide td:nth-child(2),
+dialog td:nth-child(2) {
   white-space: normal;
   overflow-wrap: anywhere;
   max-width: 32ch;
 }
-.vehicle-list td button {
+dialog td:nth-child(2) {
+  min-width: 14ch;
+}
+td:last-child button {
   color: var(--danger-text);
   border: 1px solid var(--accent);
   font-size: 12px;
   font-weight: 600;
   padding: 5px 14px;
 }
-.vehicle-list td button:hover,
-.vehicle-list td button:focus-visible {
+td:last-child button:hover,
+td:last-child button:focus-visible {
   background: var(--danger-text);
   border-color: var(--danger-text);
   color: var(--surface);
