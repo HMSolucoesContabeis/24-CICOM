@@ -117,3 +117,25 @@ test("edição autorizada, auditável e sem alteração de situação ou prefixo
     /já cadastrada/,
   );
 });
+test("conferência e reabertura auditadas sem alterar relato ou frota", () => {
+  const db = seed(),
+    row = db.checks.find((c) => c.status === "Pendente" && c.issue);
+  const original = structuredClone([row.original, db.faults, db.vehicles]);
+  const admin = { name: "Demo A", role: roles[0] },
+    op = { name: "Demo B", role: roles[1] };
+  const review = { action: "review", id: row.id, note: "Registro lido" },
+    reopen = { action: "reopen", id: row.id, note: "Revisar" };
+  assert.throws(() => change(db, review, { role: roles[2] }));
+  change(db, review, op);
+  assert.equal(row.review.by, op.name);
+  assert.throws(() => change(db, review, admin));
+  assert.throws(() => change(db, reopen, op));
+  assert.throws(() => change(db, { ...reopen, note: " " }, admin));
+  change(db, reopen, admin);
+  assert.equal(row.status, "Pendente");
+  assert.deepEqual(
+    db.log.slice(0, 2).map((e) => e.note),
+    ["Revisar", "Registro lido"],
+  );
+  assert.deepEqual([row.original, db.faults, db.vehicles], original);
+});

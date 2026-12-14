@@ -101,7 +101,7 @@ export const table = (head, rows) =>
     ? `<div class="scroll"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
     : empty;
 export const details = (pairs) =>
-  `<dl>${pairs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || "—")}</dd>`).join("")}</dl>`;
+  `<dl>${pairs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v == null || v === "" ? "—" : v)}</dd>`).join("")}</dl>`;
 export const timeline = (rows) =>
   rows
     .map(

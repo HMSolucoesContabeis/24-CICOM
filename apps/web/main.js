@@ -86,21 +86,40 @@ const rows = () =>
     db.log,
   ][page];
 const unique = (a) => [...new Set(a)].sort();
+const fullStamp = (date) =>
+  new Date(date).toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Manaus",
+  });
+const serviceDate = (value) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? value.split("-").reverse().join("/")
+    : value;
 function list() {
   const data = rows(),
     fault = [5, 6, 7].includes(page);
+  const checks = [2, 4].includes(page);
   return `${page === 4 ? "<p>Checklists aguardando conferência. Ausências e atrasos não apurados.</p>" : ""}
  ${page === 7 ? '<p>Relatório de defeitos por data de registro</p><div class="tools"><button data-days="1">Hoje</button><button data-days="7">Últimos 7 dias</button><button data-days="30">Últimos 30 dias</button><button id="print">Imprimir relatório</button></div>' : ""}
- <section><form id="filters">${input("q", "Pesquisa", "", "search")}${select("prefix", "Viatura", unique(data.map((r) => r.prefix)))}${select("status", "Situação", unique(data.map((r) => r.status)), filters.status)}
+ <section><form id="filters">${input("q", "Pesquisa", "", "search")}${select("prefix", "Viatura", unique(data.map((r) => r.prefix)))}${select("status", "Situação", page === 2 ? ["Pendente", "Conferido"] : unique(data.map((r) => r.status)), filters.status)}
  ${fault ? select("category", "Categoria", unique(data.map((r) => r.category))) + select("repeat", "Recorrente", ["sim"], filters.repeat) : ""}
- ${input("start", "De", filters.start, "date")}${input("end", "Até", filters.end, "date")}<button type="button" data-go="${page}">Limpar</button></form><div id="results"></div></section>`;
+ ${checks ? select("issue", "Possível defeito", ["Com relato", "Sem relato"]) + select("shift", "Turno", unique(data.map((r) => r.shift || "Não informado"))) : ""}
+ ${input("start", checks ? "Envio de" : "De", filters.start, "date")}${input("end", "Até", filters.end, "date")}<button type="button" data-go="${page}">Limpar</button></form><div id="results"></div></section>`;
 }
 function results() {
   const f = Object.fromEntries(new FormData($("#filters"))),
     repeat = new Set(recurring(db.faults));
+  if (f.start && f.end && f.start > f.end) {
+    $("#results").innerHTML =
+      '<p role="alert">A data inicial deve ser anterior ou igual à data final.</p>';
+    return;
+  }
   const filtered = rows().filter(
     (r) =>
       (!f.repeat || repeat.has(r)) &&
+      (!f.issue || Boolean(r.issue) === (f.issue === "Com relato")) &&
+      (!f.shift || f.shift === (r.shift || "Não informado")) &&
       ["prefix", "status", "category"].every((k) => !f[k] || f[k] === r[k]) &&
       (!f.start || day(r.date) >= f.start) &&
       (!f.end || day(r.date) <= f.end) &&
@@ -110,15 +129,18 @@ function results() {
   );
   const vehicle = page === 1,
     check = [2, 4].includes(page);
+  if (check) filtered.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   $("#results").innerHTML =
-    `<p>${filtered.length} registro(s) ${page === 7 ? " · " + unique(filtered.map((x) => x.prefix)).length + " viatura(s)" : ""}</p>` +
+    (check
+      ? `<div class="review-summary"><span><b>${filtered.length}</b> checklists</span><span><b>${filtered.filter((r) => r.status === "Pendente").length}</b> aguardando conferência</span><span><b>${filtered.filter((r) => r.issue).length}</b> com relato de defeito</span></div>`
+      : `<p>${filtered.length} registro(s) ${page === 7 ? " · " + unique(filtered.map((x) => x.prefix)).length + " viatura(s)" : ""}</p>`) +
     table(
       [
         "Viatura",
         ...(vehicle
           ? ["Identificação", "Modelo", "Observações"]
           : check
-            ? ["Envio", "Motorista", "Possível defeito"]
+            ? ["Envio", "Motorista", "Possível defeito", "Serviço", "Turno"]
             : ["Registro", "Categoria", "Problema"]),
         "Situação",
         "Detalhes",
@@ -128,7 +150,13 @@ function results() {
         ...(vehicle
           ? [esc(r.identification) || "—", esc(r.model) || "—", esc(r.notes)]
           : check
-            ? [stamp(r.date), esc(r.driver), esc(r.issue) || "—"]
+            ? [
+                fullStamp(r.date),
+                esc(r.driver),
+                esc(r.issue) || "—",
+                esc(serviceDate(r.service)) || "—",
+                esc(r.shift) || "—",
+              ]
             : [
                 stamp(r.date),
                 esc(r.category),
@@ -194,9 +222,16 @@ function vehicleForm(v) {
 }
 function detail(r, type, back) {
   const events = db.log.filter((e) =>
-    type === 1 ? e.prefix === r.prefix : e.id === r.id,
+    type === 1
+      ? e.prefix === r.prefix
+      : e.id === r.id &&
+        e.prefix === r.prefix &&
+        ([2, 4].includes(type)
+          ? ["review", "reopen"].includes(e.action) || e.status === "Conferido"
+          : !["review", "reopen"].includes(e.action) &&
+            e.status !== "Conferido"),
   );
-  let html = badge(r.status) + details([["Registro", stamp(r.date)]]);
+  let html = badge(r.status) + details([["Registro", fullStamp(r.date)]]);
   if (type === 1) {
     html += details([
       ["Identificação", r.identification],
@@ -225,16 +260,49 @@ function detail(r, type, back) {
   } else if ([2, 4].includes(type)) {
     html +=
       details([
+        ["Checklist", r.id],
         ["Motorista", r.driver],
-        ["Serviço", r.service],
+        ["Serviço", serviceDate(r.service)],
         ["Turno", r.shift],
         ["Origem", r.source],
         ["Possível defeito", r.issue],
       ]) +
       "<h3>Respostas originais</h3>" +
-      details(Object.entries(r.original));
+      details(
+        Object.entries(r.original).map(([key, value]) => [
+          key,
+          value && typeof value === "object" ? JSON.stringify(value) : value,
+        ]),
+      ) +
+      "<h3>Conferência administrativa</h3>";
+    if (r.review)
+      html += details([
+        ["Responsável", r.review.by],
+        ["Conferido em", fullStamp(r.review.date)],
+        ["Observação", r.review.note],
+      ]);
+    else if (r.status === "Conferido")
+      html += "<p>Responsável e horário não informados na origem.</p>";
+    if (r.issue)
+      html +=
+        "<p>A conferência mantém o relato para avaliação em Defeitos e preserva a situação da viatura.</p>";
+    if (r.status === "Conferido" && allowed(user.role, "reopen"))
+      html +=
+        "<details><summary>Reabrir conferência</summary>" +
+        save(
+          "reopen",
+          r.id,
+          input("note", "Motivo da reabertura", "", "text", true),
+          "Confirmar reabertura",
+        ) +
+        "</details>";
     if (r.status === "Pendente" && allowed(user.role, "review"))
-      html += save("review", r.id, "", "Confirmar conferência");
+      html += save(
+        "review",
+        r.id,
+        input("note", "Observação administrativa (opcional)"),
+        "Confirmar conferência",
+      );
   } else {
     html += details([
       ["Descrição original", r.issue],
@@ -378,7 +446,13 @@ document.addEventListener("submit", async (e) => {
     });
     db = data;
     dialog.close();
-    if (form.dataset.action === "editVehicle") {
+    if (
+      ["review", "reopen"].includes(form.dataset.action) &&
+      [2, 4].includes(page)
+    ) {
+      shell();
+      results()($("#results button") || $("#filters input")).focus();
+    } else if (form.dataset.action === "editVehicle") {
       results();
       detail(
         db.vehicles.find((v) => v.id === form.dataset.id),

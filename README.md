@@ -34,3 +34,6 @@ A suíte verifica 8 módulos em 7 larguras, pesquisa, recorrência, cadastro, ar
 
 ### Ficha de viatura
 Em Viaturas, use Abrir para acessar o histórico e os registros vinculados. Administradores podem editar a identificação interna opcional e única, modelo e observações. O prefixo é a chave de vínculo e permanece fixo. O histórico registra valores anteriores e novos. A versão do cadastro detecta edições desatualizadas ao salvar na demonstração. O armazenamento local não oferece transações entre abas.
+
+### Checklists e conferências
+Filtre pela data de envio em Manaus, viatura, situação, turno e presença de relato. Os totais acompanham a seleção. Campos de serviço e turno sem valor permanecem sem preenchimento. Em Abrir, confira as respostas originais e inclua uma observação opcional. Operadores e administradores podem confirmar uma vez por ciclo. Apenas administradores podem reabrir com motivo obrigatório. A reabertura devolve o registro às pendências e mantém as decisões anteriores no histórico. A conferência não altera defeitos nem a disponibilidade da viatura. A demonstração guarda tudo no navegador e não consulta o Forms.

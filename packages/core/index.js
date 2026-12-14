@@ -12,7 +12,7 @@ export const states = [
 export const fleet = ["Em operação", "Em manutenção", "Indisponível"];
 export function allowed(role, action, status) {
   if (action === "schedule") return FEATURES.schedule && role === roles[0];
-  if (action === "editVehicle") return role === roles[0];
+  if (action === "editVehicle" || action === "reopen") return role === roles[0];
   if (action === "read") return roles.includes(role);
   if (action === "review") return roles.slice(0, 2).includes(role);
   if (action === "vehicle" || action === "update")
@@ -126,11 +126,22 @@ export function change(db, cmd, user) {
       status: "Cadastro atualizado",
       changes,
     });
-  } else if (action === "review") {
+  } else if (action === "review" || action === "reopen") {
     const check = db.checks.find((c) => c.id === id);
-    if (check?.status !== "Pendente") throw Error("Conferência indisponível");
-    check.status = "Conferido";
-    Object.assign(event, { prefix: check.prefix, status: check.status });
+    const reopening = action === "reopen";
+    if (check?.status !== (reopening ? "Conferido" : "Pendente"))
+      throw Error("Conferência indisponível. Atualize a lista.");
+    const note = field(cmd.note ?? "", reopening);
+    const previous = check.status;
+    check.status = reopening ? "Pendente" : "Conferido";
+    check.review = reopening ? null : { date, by: user.name, note };
+    Object.assign(event, {
+      action,
+      previous,
+      prefix: check.prefix,
+      status: reopening ? "Conferência reaberta" : "Checklist conferido",
+      note,
+    });
   } else if (action === "update") {
     const fault = db.faults.find((f) => f.id === id);
     if (!fault || !states.includes(status) || fault.status === "Liberada")

@@ -172,8 +172,25 @@ test("fluxos de administração e responsividade", async (t) => {
   await nav(4);
   assert.equal(await p.locator("#results tbody tr").count(), 5);
   await p.locator("td button").first().click();
+  await p.fill("#save [name=note]", "Conferência teste 123");
   await p.click("#save button");
   assert.equal(await p.locator("#results tbody tr").count(), 4);
+  await nav(2);
+  await p.selectOption("[name=status]", "Conferido");
+  await p.fill("[name=q]", "Conferência teste 123");
+  await p.click("#results td button");
+  await p.click("dialog summary");
+  await p.fill("#save [name=note]", "Revisar dados");
+  await p.click("#save button");
+  assert.equal(await p.inputValue("[name=status]"), "Conferido");
+  assert.equal(await p.locator("#results tbody tr").count(), 0);
+  await nav(4);
+  assert.equal(await p.locator("#results tbody tr").count(), 5);
+  await p.selectOption("[name=issue]", "Com relato");
+  assert.equal(await p.locator("#results tbody tr").count(), 4);
+  await p.selectOption("[name=shift]", "Não informado");
+  assert.equal(await p.locator("#results tbody tr").count(), 4);
+
   await nav(6);
   await p.locator("td button").first().click();
   await p.fill("[name=note]", "teste");
