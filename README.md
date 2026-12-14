@@ -37,3 +37,6 @@ Em Viaturas, use Abrir para acessar o histórico e os registros vinculados. Admi
 
 ### Checklists e conferências
 Filtre pela data de envio em Manaus, viatura, situação, turno e presença de relato. Os totais acompanham a seleção. Campos de serviço e turno sem valor permanecem sem preenchimento. Em Abrir, confira as respostas originais e inclua uma observação opcional. Operadores e administradores podem confirmar uma vez por ciclo. Apenas administradores podem reabrir com motivo obrigatório. A reabertura devolve o registro às pendências e mantém as decisões anteriores no histórico. A conferência não altera defeitos nem a disponibilidade da viatura. A demonstração guarda tudo no navegador e não consulta o Forms.
+
+### Pendências administrativas
+Em Pendências, a aba Conferências lista os checklists pendentes. Em Administrativas, operadores e administradores podem abrir uma pendência com descrição, responsável e vínculo opcional a uma viatura. Para acompanhar, abra o registro, informe a providência e confirme a situação. O filtro Ativas reúne abertas e em andamento. Use Resolvida para consultar o histórico ou reabrir como administrador, com justificativa. Consulta tem acesso de leitura. O responsável é um texto de demonstração e não recebe mensagens. O sino soma conferências e pendências administrativas ativas. Não há geração por escala ou horário.

@@ -191,6 +191,25 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.selectOption("[name=shift]", "Não informado");
   assert.equal(await p.locator("#results tbody tr").count(), 4);
 
+  await p.click("[data-admin]");
+  await p.click("#new-task");
+  await p.fill("#save [name=title]", "Checar cadastro");
+  await p.click("#save button");
+  assert.equal(await p.textContent("header sup"), "6");
+  await p.reload();
+  await nav(4);
+  await p.click("[data-admin]");
+  await p.fill("[name=query]", "Checar");
+  await p.click("[data-task]");
+  await p.selectOption("#save [name=status]", "Resolvida");
+  await p.fill("#save [name=note]", "Cadastro verificado");
+  await p.click("#save button");
+  assert.equal(await p.textContent("header sup"), "5");
+  assert.equal(await p.locator("[data-task]").count(), 0);
+  await p.selectOption("#task-filter [name=state]", "Resolvida");
+  await p.click("[data-task]");
+  assert.match(await p.innerText("dialog"), /Cadastro verificado/);
+  await p.click("#close");
   await nav(6);
   await p.locator("td button").first().click();
   await p.fill("[name=note]", "teste");

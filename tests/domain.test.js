@@ -139,3 +139,39 @@ test("conferência e reabertura auditadas sem alterar relato ou frota", () => {
   );
   assert.deepEqual([row.original, db.faults, db.vehicles], original);
 });
+test("pendências manuais com histórico e reabertura restrita", () => {
+  const db = seed(),
+    admin = { name: "A", role: roles[0] },
+    op = { name: "B", role: roles[1] },
+    reader = { role: roles[2] };
+  const before = structuredClone([db.checks, db.vehicles, db.faults]);
+  const create = {
+    action: "createTask",
+    prefix: "Sem vínculo",
+    title: "Revisar cadastro",
+    owner: "Demo",
+  };
+  assert.throws(() => change(db, create, reader));
+  assert.throws(() => change(db, { ...create, prefix: "Inválida" }, op));
+  change(db, create, op);
+  const move = {
+    action: "moveTask",
+    id: db.tasks[0].id,
+    version: "0",
+    status: "Em andamento",
+    note: "Análise",
+    owner: "Demo",
+  };
+  assert.throws(() => change(db, move, reader));
+  change(db, move, op);
+  assert.throws(() => change(db, move, op));
+  const resolve = { ...move, status: "Resolvida", version: "1" };
+  assert.throws(() => change(db, { ...resolve, note: " " }, op));
+  change(db, resolve, op);
+  const reopen = { ...move, status: "Aberta", version: "2" };
+  assert.throws(() => change(db, reopen, op));
+  change(db, reopen, admin);
+  assert.equal(db.tasks[0].status, "Aberta");
+  assert.equal(db.log.filter((e) => e.taskId === move.id).length, 4);
+  assert.deepEqual([db.checks, db.vehicles, db.faults], before);
+});

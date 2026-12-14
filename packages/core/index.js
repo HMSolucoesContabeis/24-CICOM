@@ -10,7 +10,14 @@ export const states = [
   "Indisponível",
 ];
 export const fleet = ["Em operação", "Em manutenção", "Indisponível"];
+export const taskStates = ["Aberta", "Em andamento", "Resolvida"];
 export function allowed(role, action, status) {
+  if (action === "createTask") return roles.slice(0, 2).includes(role);
+  if (action === "moveTask")
+    return (
+      taskStates.includes(status) &&
+      (role === roles[0] || (role === roles[1] && status !== "Aberta"))
+    );
   if (action === "schedule") return FEATURES.schedule && role === roles[0];
   if (action === "editVehicle" || action === "reopen") return role === roles[0];
   if (action === "read") return roles.includes(role);
@@ -84,7 +91,54 @@ export function change(db, cmd, user) {
   if (!allowed(user.role, action, status)) throw Error("Acesso negado");
   const date = new Date().toISOString();
   let event = { date, user: user.name, id };
-  if (action === "vehicle") {
+  if (action === "createTask") {
+    const title = field(cmd.title),
+      owner = field(cmd.owner),
+      prefix = field(cmd.prefix);
+    if (
+      prefix !== "Sem vínculo" &&
+      !db.vehicles.some((v) => v.prefix === prefix)
+    )
+      throw Error("Viatura inválida.");
+    const tasks = (db.tasks ??= []);
+    const taskId = "ADM-" + (tasks.length + 1);
+    tasks.unshift({
+      id: taskId,
+      title,
+      prefix,
+      owner,
+      date,
+      creator: user.name,
+      status: "Aberta",
+      version: 0,
+    });
+    event = {
+      date,
+      user: user.name,
+      taskId,
+      prefix,
+      status: taskId + " · Aberta",
+      note: title + " · " + owner,
+    };
+  } else if (action === "moveTask") {
+    const task = db.tasks?.find((t) => t.id === id);
+    if (!task || cmd.version !== String(task.version))
+      throw Error("Registro desatualizado. Atualize a página.");
+    if ((task.status === "Resolvida") !== (status === "Aberta"))
+      throw Error("Transição indisponível.");
+    const note = field(cmd.note),
+      owner = field(cmd.owner);
+    event = {
+      date,
+      user: user.name,
+      taskId: id,
+      prefix: task.prefix,
+      status: id + " · " + (status === "Aberta" ? "Reaberta" : status),
+      note: note + " · " + owner,
+      previous: task.status,
+    };
+    Object.assign(task, { note, owner, status, version: task.version + 1 });
+  } else if (action === "vehicle") {
     const prefix = field(cmd.prefix).toUpperCase();
     if (
       !/^[A-Z0-9-]{2,20}$/.test(prefix) ||

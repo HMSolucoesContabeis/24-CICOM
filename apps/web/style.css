@@ -1305,3 +1305,33 @@ dialog summary {
 dialog dd {
   white-space: pre-wrap;
 }
+.queue {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.queue button {
+  padding: 11px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.queue button[aria-pressed="true"] {
+  color: white;
+  background: var(--secondary);
+}
+.queue button[aria-pressed="true"]:hover {
+  background: var(--primary);
+}
+.tasks h2 {
+  flex-wrap: wrap;
+  padding-block: 14px;
+}
+.tasks td:nth-child(3) {
+  white-space: normal;
+  min-width: 180px;
+  overflow-wrap: anywhere;
+}
+#task-filter {
+  padding: 0 var(--pad) 22px;
+}
