@@ -435,6 +435,34 @@ h2 select {
 .metric svg:last-child {
   width: 15px;
 }
+html,
+.scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-muted) var(--background);
+}
+@supports selector(::-webkit-scrollbar) {
+  html,
+  .scroll {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  :is(html, .scroll)::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: var(--background);
+  }
+  :is(html, .scroll)::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    border: 2px solid var(--background);
+    background: var(--text-muted);
+  }
+  :is(html, .scroll)::-webkit-scrollbar-thumb:hover {
+    background: var(--primary);
+  }
+  :is(html, .scroll)::-webkit-scrollbar-thumb:active {
+    background: var(--secondary);
+  }
+}
 .scroll {
   overflow: auto;
 }
@@ -567,9 +595,15 @@ article strong {
   margin: 0;
   gap: 0;
 }
+.print-criteria {
+  display: none;
+}
 @media print {
-  #filters .activity-tools button,
-  #advanced button {
+  .print-criteria {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  #filters:has(#print) {
     display: none;
   }
 }

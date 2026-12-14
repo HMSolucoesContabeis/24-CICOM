@@ -17,7 +17,7 @@ Para validar, execute `npm test`. A suíte usa Chromium em /usr/bin/chromium ou 
 
 ## Operação em demonstração
 
-Use o sino para conferir respostas pendentes. Abra uma viatura para consultar históricos. Defeitos reúne as atividades e o acompanhamento de manutenção. Abra a ocorrência, escolha a situação e registre a providência. A restrição do veículo depende de decisão administrativa. O perfil de demonstração é Administrador. Relatórios filtram defeitos por registro e permitem impressão pelo navegador. A agenda permanece desabilitada e nenhuma falta é inferida.
+Use o sino para conferir respostas pendentes. Abra uma viatura para consultar históricos. Defeitos reúne as atividades e o acompanhamento de manutenção. Abra a ocorrência, escolha a situação e registre a providência. A restrição do veículo depende de decisão administrativa. O perfil de demonstração é Administrador. Relatórios filtram defeitos por registro e imprimem os critérios selecionados. Esta semana começa na segunda-feira e Este mês começa no dia 1, ambos até hoje em Manaus. A agenda permanece desabilitada e nenhuma falta é inferida.
 
 ## Limites e implantação futura
 

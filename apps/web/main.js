@@ -63,7 +63,7 @@ function shell() {
   $("header").innerHTML =
     `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : "PRODUÇÃO"}</div>${user ? `<button aria-label="Notificações" data-go="5" data-pending="yes">${icon("bell")}<sup>${pending().length + activeTasks(db).length}</sup></button><button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
   $("aside").innerHTML =
-    `<nav>${pages.map((p, i) => ([4, 6].includes(i) ? "" : `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i ? 'aria-current="page"' : ""} ${i === 3 && !FEATURES.schedule ? "disabled" : ""}>${icon(symbols[i])}<span>${p}${i === 3 ? "<small>Indisponível</small>" : ""}</span>${i === 5 && db ? `<b>${pending().length + activeTasks(db).length}</b>` : ""}</button>`)).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
+    `<nav>${pages.map((p, i) => ([3, 4, 6].includes(i) ? "" : `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 5 && db ? `<b>${pending().length + activeTasks(db).length}</b>` : ""}</button>`)).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
   icons();
 }
 function navigate(i, f = {}) {
@@ -123,8 +123,21 @@ function list() {
  ${report ? select("status", "Situação", options("status")) + select("repeat", "Recorrente", ["sim"], filters.repeat) : ""}
  ${checks ? select("issue", "Possível defeito", ["Com relato", "Sem relato"]) + select("shift", "Turno", unique(data.map((r) => r.shift || "Não informado"))) : ""}
  ${input("start", checks ? "Envio de" : "De", filters.start, "date")}${input("end", "Até", filters.end, "date")}
- ${report ? '<div class="tools"><button type="button" data-days="1">Hoje</button><button type="button" data-days="7">7 dias</button><button type="button" data-days="30">30 dias</button></div>' : ""}
+ ${report ? '<div class="tools"><button type="button" data-days="1">Hoje</button><button type="button" data-days="7">7 dias</button><button type="button" data-days="30">30 dias</button><button type="button" data-days="week">Esta semana</button><button type="button" data-days="month">Este mês</button></div>' : ""}
  <button type="button" data-go="${page}">Limpar filtros</button></div></form><div id="results"></div></section>`;
+}
+function printCriteria(f) {
+  const format = (value) => value.split("-").reverse().join("/");
+  const criteria = [
+    f.start && "De " + format(f.start),
+    f.end && "Até " + format(f.end),
+    f.prefix && "Viatura " + f.prefix,
+    f.category && "Categoria " + f.category,
+    f.status && "Situação " + f.status,
+    f.repeat && "Somente recorrentes",
+    f.q.trim() && "Busca “" + f.q.trim() + "”",
+  ].filter(Boolean);
+  return `<p class="print-criteria">Defeitos · ${esc(criteria.join(" · ") || "Todos os registros")}</p>`;
 }
 function results() {
   const f = Object.fromEntries(new FormData($("#filters"))),
@@ -157,6 +170,7 @@ function results() {
     check = [2, 4].includes(page);
   if (check) filtered.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   $("#results").innerHTML =
+    (page === 7 ? printCriteria(f) : "") +
     (check
       ? `<div class="review-summary"><span><b>${filtered.length}</b> checklists</span><span><b>${filtered.filter((r) => r.status === "Pendente").length}</b> aguardando conferência</span><span><b>${filtered.filter((r) => r.issue).length}</b> com relato de defeito</span></div>`
       : `<p>${filtered.length} registro(s) ${page === 7 ? " · " + unique(filtered.map((x) => x.prefix)).length + " viatura(s)" : ""}</p>`) +
@@ -441,8 +455,17 @@ document.addEventListener("click", (e) => {
     results();
   }
   if (days) {
-    $("#filters").elements.start.value = daysAgo(+days - 1);
-    $("#filters").elements.end.value = daysAgo(0);
+    const today = daysAgo(0);
+    const date = new Date(today);
+    const offset =
+      days === "week"
+        ? (date.getUTCDay() + 6) % 7
+        : days === "month"
+          ? date.getUTCDate() - 1
+          : Number(days) - 1;
+    date.setUTCDate(date.getUTCDate() - offset);
+    $("#filters").elements.start.value = date.toISOString().slice(0, 10);
+    $("#filters").elements.end.value = today;
     results();
   }
   if (DEMO && b.id === "goal") {

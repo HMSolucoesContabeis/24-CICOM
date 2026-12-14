@@ -79,7 +79,7 @@ test("fluxos de administração e responsividade", async (t) => {
     }
   }
   const nav = (i) => p.click('nav [data-go="' + i + '"]');
-  assert(await p.isDisabled('nav [data-go="3"]'));
+  assert.equal(await p.locator('nav [data-go="3"]').count(), 0);
   for (const width of [2560, 1920, 1366, 1024, 768, 390, 320]) {
     await p.setViewportSize({ width, height: 900 });
     for (const i of [0, 1, 2, 5, 7, 8]) {
@@ -118,10 +118,28 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.setViewportSize({ width: 1380, height: 950 });
   await nav(7);
   await p.click("#more");
+  for (const period of ["week", "month"]) {
+    await p.click(`[data-days="${period}"]`);
+    const start = new Date(await p.inputValue("[name=start]"));
+    const end = new Date(await p.inputValue("[name=end]"));
+    assert(start <= end);
+    if (period === "week") {
+      assert.equal(start.getUTCDay(), 1);
+      assert(end - start < 7 * 86400000);
+    } else {
+      assert.equal(start.getUTCDate(), 1);
+      assert.equal(start.getUTCMonth(), end.getUTCMonth());
+    }
+  }
   await p.click('[data-days="7"]');
   await p.click("#more");
   assert.equal(await p.textContent("#more span"), "2");
   assert(await p.isHidden("#advanced"));
+  await p.emulateMedia({ media: "print" });
+  assert(await p.isHidden("#filters"));
+  assert(await p.isVisible(".print-criteria"));
+  assert.match(await p.textContent(".print-criteria"), /De .*Até/);
+  await p.emulateMedia({ media: "screen" });
   await nav(0);
   assert.equal(await p.locator(".ring circle").count(), 3);
   assert.equal(await p.locator(".columns button").count(), 7);
