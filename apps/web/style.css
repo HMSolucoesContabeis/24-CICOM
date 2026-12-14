@@ -1588,3 +1588,53 @@ td:last-child button:focus-visible {
     font-size: 12px;
   }
 }
+.preferences {
+  margin-block: 18px;
+  padding-bottom: var(--pad);
+}
+.preferences p {
+  margin: 0 0 12px;
+  padding-inline: var(--pad);
+  font-size: 13px;
+}
+.preferences details,
+#alerts {
+  margin-inline: var(--pad);
+  border-top: 1px solid var(--border);
+}
+.preferences summary,
+#alerts label {
+  cursor: pointer;
+  padding-block: 13px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.preferences ul,
+#alerts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 8px 16px;
+}
+.preferences ul {
+  padding-inline: 18px;
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.preferences details p {
+  padding: 0;
+  font-weight: 500;
+}
+#alerts label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+#alerts input {
+  min-height: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--secondary);
+  margin: 0;
+}

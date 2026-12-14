@@ -1,11 +1,11 @@
 import { listTools } from "./components.js";
-import { activityPanel, activityRows } from "./activity.js";
+import { preferences, readAlerts, saveAlerts } from "./preferences.js";
+import { activities, activityPanel, activityRows } from "./activity.js";
 import { activeTasks, newTask, taskDetail } from "./tasks.js";
 import "./style.css";
 import {
   FEATURES,
   states,
-  roles,
   recurring,
   allowed,
 } from "../../packages/core/index.js";
@@ -59,9 +59,16 @@ let db,
   timer;
 const groups = { 0: "Painel", 1: "Operação", 7: "Administração" };
 const pending = () => db.checks.filter((r) => r.status === "Pendente");
+let alerts = readAlerts();
+function bell() {
+  const count = activities(db).filter(
+    (a) => !a.done && alerts.includes(a.kind),
+  ).length;
+  return `<button id="bell" aria-label="Notificações" data-go="${alerts.length ? 5 : 8}" data-alerts="yes" title="${alerts.length ? "Atividades em aberto" : "Ativar notificações"}">${icon("bell")}${count ? `<sup>${count}</sup>` : ""}</button>`;
+}
 function shell() {
   $("header").innerHTML =
-    `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : "PRODUÇÃO"}</div>${user ? `<button aria-label="Notificações" data-go="5" data-pending="yes">${icon("bell")}<sup>${pending().length + activeTasks(db).length}</sup></button><button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
+    `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
   $("aside").innerHTML =
     `<nav>${pages.map((p, i) => ([3, 4, 6].includes(i) ? "" : `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 5 && db ? `<b>${pending().length + activeTasks(db).length}</b>` : ""}</button>`)).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
   icons();
@@ -214,16 +221,16 @@ function render() {
     (page === 0
       ? dashboard(db, period, goal)
       : page === 8
-        ? `<section class="settings"><h2>Ambiente e permissões</h2>${details([
+        ? `<section class="settings"><h2>Ambiente</h2>${details([
             ["Unidade", "24ª CICOM • PMAM"],
             ["Perfil ativo", user.role],
-            ["Perfis", roles.join(", ")],
+
             ["Agenda", "Indisponível"],
             ["Ausências e atrasos", "Não apurados"],
             ["Google Workspace", "Sem integração ativa"],
             ["E-mails", "Desativados"],
             ["Dados", DEMO ? "Somente neste navegador" : "Institucional"],
-          ])}<!--LOCAL_DOWNLOAD--><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
+          ])}<!--LOCAL_DOWNLOAD--></section>${preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
         : page === 5
           ? activityPanel(db, user, filters)
           : list());
@@ -442,7 +449,7 @@ document.addEventListener("click", (e) => {
       end,
       repeat,
       maintenance: b.dataset.maintenance,
-      pending: b.dataset.pending,
+      alerts: b.dataset.alerts ? alerts : undefined,
     });
   if (b.id === "more") {
     const panel = $("#advanced");
@@ -527,6 +534,26 @@ document.addEventListener("input", (e) => {
   if (e.target.form?.id === "filters") results();
 });
 document.addEventListener("change", (e) => {
+  if (DEMO && e.target.matches("#alerts input")) {
+    const selected = Array.from(
+      document.querySelectorAll("#alerts input:checked"),
+      (el) => el.value,
+    );
+    try {
+      saveAlerts(selected);
+    } catch {
+      e.target.checked = !e.target.checked;
+      $("#alert-status").textContent =
+        "Não foi possível salvar neste navegador.";
+      return;
+    }
+    alerts = selected;
+    $("#bell").outerHTML = bell();
+    icons();
+    $("#alert-status").textContent = alerts.length
+      ? "Preferências salvas neste navegador."
+      : "Avisos silenciados. Use o sino para voltar às preferências.";
+  }
   if (e.target.id === "period") {
     period = +e.target.value;
     render();

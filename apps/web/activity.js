@@ -42,8 +42,8 @@ export function activityPanel(db, user, filters) {
       ? "Defeitos do período"
       : filters.maintenance
         ? "Em manutenção"
-        : filters.pending
-          ? "Pendências abertas"
+        : filters.alerts
+          ? "Notificações do sino"
           : "";
   return `<section class="activity">${listTools({ action: allowed(user.role, "createTask") ? '<button class="primary" id="new-task">Nova pendência</button>' : "", placeholder: "Pesquisar atividades", query: filters.q, name: "category", options: categories, value: filters.category })}${scope ? `<button data-go="5"> ${scope} · Limpar filtro ×</button>` : ""}<div id="results"></div></section>`;
 }
@@ -51,7 +51,7 @@ export function activityRows(db, user, f) {
   const q = (f.q || "").toLowerCase().trim();
   const filtered = activities(db).filter(
     ({ r, kind, label, description, done, repeat }) =>
-      (!f.pending || (!done && kind !== "fault")) &&
+      (!f.alerts || (!done && f.alerts.includes(kind))) &&
       (!f.maintenance ||
         (kind === "fault" &&
           ["Em manutenção", "Aguardando peça"].includes(r.status))) &&

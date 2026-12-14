@@ -39,6 +39,12 @@ Em Viaturas, use Abrir para acessar o histórico e os registros vinculados. Admi
 Filtre pela data de envio em Manaus, viatura, situação, turno e presença de relato. Os totais acompanham a seleção. Campos de serviço e turno sem valor permanecem sem preenchimento. Em Abrir, confira as respostas originais e inclua uma observação opcional. Operadores e administradores podem confirmar uma vez por ciclo. Apenas administradores podem reabrir com motivo obrigatório. A reabertura devolve o registro às pendências e mantém as decisões anteriores no histórico. A conferência não altera defeitos nem a disponibilidade da viatura. A demonstração guarda tudo no navegador e não consulta o Forms.
 
 ### Atividades em Defeitos
-A grade unificada ordena os registros por data de abertura, com os mais recentes primeiro em cada grupo e os resolvidos no fim. Pesquise pelo prefixo, descrição, situação ou responsável e filtre por categoria. O sino seleciona pendências administrativas e conferências abertas. O indicador de manutenção mostra as ocorrências em manutenção ou aguardando peça.
+A grade unificada ordena os registros por data de abertura, com os mais recentes primeiro em cada grupo e os resolvidos no fim. Pesquise pelo prefixo, descrição, situação ou responsável e filtre por categoria. Por padrão, o sino seleciona pendências administrativas e conferências abertas. O indicador de manutenção mostra as ocorrências em manutenção ou aguardando peça.
 
 Nova pendência permite indicar responsável e viatura opcional. Marcar a caixa abre a confirmação correspondente. Conferir uma resposta e resolver o defeito associado são decisões independentes. A liberação exige administrador e providência registrada. Ocorrências liberadas ficam encerradas. Administradores podem reabrir pendências e conferências com justificativa. Não há notificações externas nem geração de faltas por horário.
+
+### Configurações e avisos locais
+
+Em Configurações, expanda cada perfil para consultar suas ações permitidas. A consulta usa as regras do domínio e mantém o perfil da sessão. A atribuição de acessos institucionais continua no servidor.
+
+Na demonstração, escolha os avisos de checklists, pendências e defeitos. A seleção fica em localStorage na chave `cicom:demo:alerts:v1`. Remova a chave e recarregue para restaurar os padrões. O sino abre a seleção de atividades em aberto ou as configurações quando tudo está silenciado. O contador lateral continua somando todas as conferências e pendências administrativas abertas. Nenhum aviso é enviado por e-mail.

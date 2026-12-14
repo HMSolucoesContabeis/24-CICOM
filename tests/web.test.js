@@ -242,6 +242,34 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.fill("#save [name=title]", "Checar cadastro");
   await p.click("#save button");
   assert.equal(await p.textContent("header sup"), "6");
+  await nav(8);
+  assert.equal(await p.locator(".preferences details").count(), 3);
+  assert.equal(
+    await p.locator(".preferences details:last-child li").count(),
+    1,
+  );
+  await p.uncheck("#alerts [value=check]");
+  assert.equal(await p.textContent("header sup"), "1");
+  assert.equal(await p.textContent('nav [data-go="5"] b'), "6");
+  await p.reload();
+  await p.click("#bell");
+  assert.equal(await p.locator("#results tbody tr").count(), 1);
+  assert(await p.isVisible("input[data-kind=task]"));
+  await nav(8);
+  await p.uncheck("#alerts [value=task]");
+  assert.equal(await p.locator("#bell sup").count(), 0);
+  await nav(0);
+  await p.click("#bell");
+  await p.check("#alerts [value=fault]");
+  await p.click("#bell");
+  assert.equal(
+    await p.locator("#results tbody tr").count(),
+    Number(await p.textContent("#bell sup")),
+  );
+  await nav(8);
+  await p.uncheck("#alerts [value=fault]");
+  await p.check("#alerts [value=task]");
+  await p.check("#alerts [value=check]");
   await p.reload();
   await nav(5);
   await p.fill("#activity-search", "Checar");
