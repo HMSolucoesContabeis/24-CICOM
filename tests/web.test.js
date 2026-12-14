@@ -60,9 +60,20 @@ test("fluxos de administração e responsividade", async (t) => {
         );
       }),
     );
+    if (width > 960)
+      assert.equal(
+        position.x + position.width / 2,
+        (await sidebar.boundingBox()).width - 32,
+      );
     await menu.click();
-    assert.deepEqual(await menu.boundingBox(), position);
     if (width > 960) {
+      const closed = await menu.boundingBox();
+      assert.equal(
+        closed.x + closed.width / 2,
+        (await sidebar.boundingBox()).width / 2,
+      );
+      assert.equal(closed.y, position.y);
+      assert(await p.locator(".brand").isHidden());
       await menu.click();
       assert.deepEqual(await menu.boundingBox(), position);
     }
