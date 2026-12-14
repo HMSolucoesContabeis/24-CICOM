@@ -28,6 +28,23 @@ test("fluxos de administração e responsividade", async (t) => {
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(url);
   await p.waitForSelector(".total");
+  await p.evaluate(() => document.fonts.ready);
+  assert(
+    await p.evaluate(() =>
+      Array.from(document.fonts).some(
+        (face) =>
+          face.family.includes("IBM Plex Sans") && face.status === "loaded",
+      ),
+    ),
+  );
+  for (const selector of ["header", "aside"]) {
+    assert.equal(
+      await p
+        .locator(selector)
+        .evaluate((el) => getComputedStyle(el).backgroundColor),
+      "rgb(20, 45, 76)",
+    );
+  }
   const nav = (i) => p.click('nav [data-go="' + i + '"]');
   assert(await p.isDisabled('nav [data-go="3"]'));
   for (const width of [2560, 1920, 1366, 1024, 768, 390, 320]) {
@@ -147,6 +164,9 @@ test("contraste dos textos principais e de situação", () => {
     ["text-muted", "surface"],
     ["secondary", "tint"],
     ["surface", "secondary"],
+    ["nav-muted", "secondary"],
+    ["background", "secondary"],
+    ["surface", "nav-active"],
     ["surface", "primary"],
     ["success-text", "success-soft"],
     ["info-text", "info-soft"],

@@ -1,7 +1,7 @@
 @font-face {
-  font-family: "Public Sans";
-  src: url("@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2");
-  font-weight: 100 900;
+  font-family: "IBM Plex Sans";
+  src: url("@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2");
+  font-weight: 100 700;
   font-display: swap;
 }
 :root {
@@ -26,6 +26,9 @@
   --danger-soft: #feebed;
   --info-soft: #e7f5fc;
   --tint: #f1f5f9;
+  --nav-active: #294868;
+  --nav-muted: #b0c3d9;
+  --nav-divider: #395472;
   --rail: 240px;
   --top: 78px;
   --gap: 20px;
@@ -40,7 +43,7 @@ body {
   background: var(--background);
   color: var(--text-secondary);
   font:
-    400 14px/1.5 "Public Sans",
+    400 14px/1.5 "IBM Plex Sans",
     Arial,
     sans-serif;
 }
@@ -96,7 +99,8 @@ aside {
   position: fixed;
   z-index: 3;
   left: 0;
-  background: var(--surface);
+  background: var(--secondary);
+  color: var(--surface);
 }
 header {
   top: 0;
@@ -104,16 +108,14 @@ header {
   width: 100%;
   padding-right: 2.5vw;
   gap: 16px;
-  border-bottom: 1px solid var(--border);
 }
 header button {
-  color: var(--text-secondary);
+  color: var(--background);
   font-weight: 400;
 }
 .brand {
   width: var(--rail);
   align-self: stretch;
-  background: var(--secondary);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -139,28 +141,28 @@ footer small,
 nav small {
   display: block;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--nav-muted);
 }
 .brand small {
   color: var(--border);
 }
 .system {
   font-size: 16px;
-  letter-spacing: -0.3px;
+  letter-spacing: 0;
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--surface);
 }
 .mode {
   margin-left: auto;
-  color: var(--secondary);
-  background: var(--background);
+  color: var(--surface);
+  background: var(--nav-active);
   font-size: 10px;
   font-weight: 550;
   letter-spacing: 0.065em;
   padding: 6px 10px;
 }
 #profile {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--nav-divider);
   padding-left: 22px;
 }
 #profile svg:last-child {
@@ -181,7 +183,7 @@ aside {
   top: var(--top);
   bottom: 0;
   width: var(--rail);
-  border-right: 1px solid var(--border);
+
   display: flex;
   flex-direction: column;
   overflow: auto;
@@ -193,7 +195,7 @@ aside {
   font-size: 10px;
   letter-spacing: 0.14em;
   font-weight: 550;
-  color: var(--text-muted);
+  color: var(--nav-muted);
 }
 nav button,
 footer {
@@ -202,34 +204,43 @@ footer {
   gap: 14px;
   text-align: left;
   font-weight: 400;
-  color: var(--text-secondary);
+  color: var(--background);
 }
 nav button svg {
-  color: var(--text-muted);
+  color: var(--nav-muted);
+}
+header button:hover:enabled,
+nav button:hover:enabled {
+  background: var(--nav-active);
+  color: var(--surface);
+}
+header button:focus-visible,
+nav button:focus-visible {
+  outline-color: var(--surface);
 }
 nav button[aria-current] {
-  background: var(--tint);
+  background: var(--nav-active);
   border-left: 3px solid var(--accent);
   padding-left: 11px;
-  color: var(--secondary);
+  color: var(--surface);
   font-weight: 550;
 }
 nav button[aria-current] svg,
 footer svg {
-  color: var(--primary);
+  color: var(--surface);
 }
 nav button:disabled,
 nav button:disabled svg {
-  color: var(--text-muted);
+  color: var(--nav-muted);
 }
 nav button b {
   margin-left: auto;
-  background: var(--tint);
-  color: var(--secondary);
+  background: var(--nav-active);
+  color: var(--surface);
   font-size: 12px;
 }
 footer {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--nav-divider);
   margin-top: auto;
   font-size: 13px;
   padding-block: 22px;
@@ -254,9 +265,9 @@ h3 {
 }
 h1 {
   font-size: clamp(28px, 2.4vw, 36px);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.025em;
   margin: 0 auto 0 0;
-  font-weight: 480;
+  font-weight: 500;
 }
 .heading span {
   color: var(--text-secondary);
@@ -318,7 +329,7 @@ section,
   font-weight: 440;
   line-height: 1.1;
   margin: 14px 0 7px;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.025em;
   color: var(--text-primary);
 }
 .total {
@@ -406,7 +417,7 @@ h2 select {
   color: var(--text-primary);
   font-size: 22px;
   letter-spacing: -0.03em;
-  font-weight: 480;
+  font-weight: 500;
 }
 .metric svg {
   color: var(--text-muted);
@@ -967,7 +978,7 @@ dialog form button {
   place-content: center;
   text-align: center;
   font-weight: 500;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.025em;
   font-size: 26px;
   color: var(--text-primary);
 }

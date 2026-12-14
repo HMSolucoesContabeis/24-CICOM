@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@fontsource-variable/public-sans": "^5.3.1",
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
     "lucide": "^1.91.0"
   }
 }

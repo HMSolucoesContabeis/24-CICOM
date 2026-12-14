@@ -10,7 +10,7 @@ Para validar, execute `npm test`. A suíte usa Chromium em /usr/bin/chromium ou 
 
 ## Estrutura
 
-- apps/web contém a interface Vanilla JS, os componentes Lucide, o painel, a fonte Public Sans empacotada pelo build, o simulador e o serviço de dados.
+- apps/web contém a interface Vanilla JS, os componentes Lucide, o painel, a fonte IBM Plex Sans empacotada pelo build, o simulador e o serviço de dados.
 - packages/core reúne validações, permissões, recorrências, ingestão em memória, conferências e manutenção. Uma reincidência é uma nova ocorrência com o mesmo prefixo, categoria e descrição normalizada por espaços externos e caixa. Validar essa heurística antes de uso real.
 - apps/gas contém o manifesto e as entradas do Apps Script. scripts/build.js gera dist/demo/index.html e dist/gas/{Index.html,Code.gs,appsscript.json} separadamente. A constante DEMO é definida no build. Não há seletor de produção no navegador.
 - tests contém os testes de domínio, servidor simulado e interface.
