@@ -18,7 +18,11 @@ node -e "const [a,b]=process.versions.node.split('.').map(Number);process.exit(a
 if errorlevel 1 goto nodehelp
 call npm.cmd ci --include=dev --no-audit --no-fund
 if errorlevel 1 goto fail
-call npm.cmd run gas:setup
+if /i "%~1"=="oauth" (
+  call npm.cmd run gas:setup -- --custom
+) else (
+  call npm.cmd run gas:setup
+)
 if errorlevel 1 goto fail
 echo Backup concluido. Guarde a pasta indicada em local privado.
 pause

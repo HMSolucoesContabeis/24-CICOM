@@ -57,3 +57,20 @@ Extraia todo o ZIP em uma pasta privada e local, fora de pastas sincronizadas. E
 Confira a conta operacional no navegador padrão e autorize o CLASP pelo Google. Uma verificação adicional pode ser exigida. Se a API do Apps Script estiver desativada, confira https://script.google.com/home/usersettings com a conta operacional. Depois de resolver a pendência, execute o instalador novamente.
 
 O fluxo termina após baixar o código remoto e o manifesto em uma pasta nova dentro de .gas-backups. Confira a mensagem de sucesso e o caminho mostrado. Proteja essa pasta e .clasp-credentials. Nunca compartilhe essas pastas, o endereço de retorno ou os códigos do Google. O instalador não executa push nem implantação. Para testes de interface em Windows sem Chromium configurado, instale o navegador com `npx playwright install chromium` antes de rodar `npm test`.
+
+### Consentimento próprio no Google Cloud
+
+Use um projeto institucional autorizado. Em Google Auth Platform, configure a marca, o e-mail de suporte e o contato. Para uma conta Gmail comum, escolha público externo, mantenha o status de teste e inclua a conta operacional nos usuários de teste. Confira os escopos em Acesso a dados. Não publique o aplicativo. O Google poderá exigir verificação em duas etapas ou renovação periódica do consentimento.
+
+**Acesso do sistema à planilha**
+
+No editor do Apps Script, confira em Configurações do projeto qual projeto do Google Cloud está associado. A identidade de consentimento do aplicativo é definida pelo projeto padrão do Cloud vinculado ao script. O Apps Script gerencia o OAuth durante a execução, com os escopos do manifesto em apps/gas/appsscript.json. O JSON do cliente de computador nunca deve ser enviado ao Apps Script, ao HTML ou ao repositório.
+
+Antes de alterar um vínculo existente, revise bibliotecas, APIs, acionadores e implantações. Uma troca pode revogar autorizações anteriores e exigir nova autorização dos usuários. A troca de um projeto automático para um projeto padrão não pode ser desfeita para voltar ao automático. Após a revisão e autorização institucional, use o número do projeto Cloud em Configurações do projeto → Alterar projeto. Valide primeiro em uma cópia privada com dados fictícios. O administrador precisa comprovar que o modo de execução identifica cada usuário e aplica as permissões previstas.
+
+**Acesso de desenvolvimento pelo Windows**
+
+1. Ative a Google Apps Script API no projeto Cloud usado pelo CLASP e confira a API em https://script.google.com/home/usersettings na conta operacional.
+2. Em Google Auth Platform → Clientes, crie um cliente do tipo Aplicativo para computador. Baixe o JSON e mantenha o nome original client_secret...json. Coloque somente esse JSON ao lado de Instalar-OAuth.cmd na pasta extraída, em local privado.
+3. Execute Instalar-OAuth.cmd. Ele usa a opção --creds do CLASP e exige o arquivo próprio. O consentimento solicita script.projects para gerenciar projetos de script e userinfo.email para identificar a conta. Esse acesso abrange os projetos acessíveis à conta. O instalador executa apenas a leitura do projeto indicado e o backup. Uma credencial de outro cliente no perfil local padrão é substituída após login bem-sucedido.
+4. Confira o nome do aplicativo e escolha a conta operacional no navegador. Não compartilhe o JSON, tokens ou URL de retorno. O login no Windows não autentica a sessão na nuvem nem concede acesso à planilha ao sistema.

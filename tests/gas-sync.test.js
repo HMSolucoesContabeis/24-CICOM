@@ -82,12 +82,15 @@ test("instalação local usa login isolado, baixa o backup e não envia código"
  const args=process.argv.slice(2);
  if(args[0]==="status")process.exit(0);
  if(args[0]!=="-A")process.exit(1);
- if(args[2]==="login" && args[3]==="--use-project-scopes")fs.writeFileSync(args[1],"{}");
+ if(args[2]==="login" && args[3]==="--use-project-scopes"){
+ const key=args[4]==="--creds"?JSON.parse(fs.readFileSync(args[5])).installed.client_id:"default";
+ fs.writeFileSync(args[1],JSON.stringify({tokens:{default:{client_id:key}}}));
+}
  else if(args[2]==="pull" && fs.existsSync(args[1]))fs.writeFileSync("remote/appsscript.json","{}");
  else process.exit(1);`,
   );
-  const run = (input) =>
-    spawnSync(process.execPath, [resolve("scripts/gas-setup.js")], {
+  const run = (input, ...extra) =>
+    spawnSync(process.execPath, [resolve("scripts/gas-setup.js"), ...extra], {
       cwd,
       input,
       encoding: "utf8",
@@ -99,4 +102,22 @@ test("instalação local usa login isolado, baixa o backup e não envia código"
   assert.match(r.stdout, /Backup local/);
   assert.equal(run("").status, 0);
   assert.equal(readdirSync(join(cwd, ".gas-backups")).length, 2);
+  assert.notEqual(run("", "--custom").status, 0);
+  const filename = "client_secret_123.json";
+  put(filename, JSON.stringify({ web: {} }));
+  assert.notEqual(run("", "--custom").status, 0);
+  put(
+    filename,
+    JSON.stringify({
+      installed: {
+        client_id: "teste.apps.googleusercontent.com",
+        client_secret: "ficticio",
+        redirect_uris: ["http://localhost"],
+      },
+    }),
+  );
+  const custom = run("", "--custom");
+  assert.equal(custom.status, 0, custom.stderr);
+  assert.doesNotMatch(custom.stdout + custom.stderr, /ficticio/);
+  assert.equal(readdirSync(join(cwd, ".gas-backups")).length, 3);
 });

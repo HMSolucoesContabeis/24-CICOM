@@ -1,6 +1,12 @@
 import { createInterface } from "node:readline/promises";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  readdirSync,
+} from "node:fs";
 import { resolve, join } from "node:path";
 
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -50,13 +56,65 @@ async function setup() {
       "https://www.googleapis.com/auth/userinfo.email",
     ],
   });
-  if (!existsSync(auth)) {
+  const files = readdirSync(".").filter((name) =>
+    /^client_secret.*\.json$/i.test(name),
+  );
+  if (files.length > 1)
+    throw Error(
+      "Deixe apenas um JSON de cliente OAuth na pasta do instalador.",
+    );
+  const creds = files.length
+    ? resolve(files[0])
+    : join(dir, "oauth-client.json");
+  if (!existsSync(creds) && process.argv.includes("--custom"))
+    throw Error(
+      "Coloque o arquivo client_secret...json baixado do Google Cloud ao lado do instalador.",
+    );
+  let client;
+  if (existsSync(creds)) {
+    try {
+      client = read(creds)?.installed;
+      if (
+        !client ||
+        typeof client.client_id !== "string" ||
+        !client.client_id.endsWith(".apps.googleusercontent.com") ||
+        typeof client.client_secret !== "string" ||
+        !client.client_secret ||
+        !Array.isArray(client.redirect_uris) ||
+        !client.redirect_uris.includes("http://localhost")
+      )
+        throw Error();
+    } catch {
+      throw Error(
+        "Use o JSON original de um cliente OAuth para aplicativo de computador com retorno localhost.",
+      );
+    }
+    console.log(
+      "Cliente OAuth próprio. Confira o nome na tela de consentimento do Google.",
+    );
+  }
+  const login =
+    !existsSync(auth) ||
+    (client && read(auth).tokens?.default?.client_id !== client.client_id);
+  if (login) {
     console.log(
       "Selecione a conta operacional no navegador e confira as permissões do CLASP.",
     );
-    run([cli, "-A", auth, "login", "--use-project-scopes"], dir);
+    run(
+      [
+        cli,
+        "-A",
+        auth,
+        "login",
+        "--use-project-scopes",
+        ...(client ? ["--creds", creds] : []),
+      ],
+      dir,
+    );
   }
   if (!existsSync(auth)) throw Error("Autenticação local pendente.");
+  if (client && read(auth).tokens?.default?.client_id !== client.client_id)
+    throw Error("O cliente autorizado não corresponde ao arquivo selecionado.");
   run(["scripts/gas-sync.js", "backup"]);
 }
 setup().catch((err) => {

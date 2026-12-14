@@ -7,3 +7,5 @@ dist/
 *.log
 .gas-backups/
 .clasp-credentials/
+client_secret*.json
+oauth-client.json
