@@ -79,10 +79,10 @@ test("fluxos de administração e responsividade", async (t) => {
     }
   }
   const nav = (i) => p.click('nav [data-go="' + i + '"]');
-  assert.equal(await p.locator('nav [data-go="3"]').count(), 0);
+  assert.equal(await p.locator("nav button").count(), 6);
   for (const width of [2560, 1920, 1366, 1024, 768, 390, 320]) {
     await p.setViewportSize({ width, height: 900 });
-    for (const i of [0, 1, 2, 5, 7, 8]) {
+    for (const i of [0, 1, 2, 3, 4, 5]) {
       if (width <= 960) await p.click("#menu");
       await nav(i);
       if (i === 0) {
@@ -99,10 +99,7 @@ test("fluxos de administração e responsividade", async (t) => {
           "Visão geral",
           "Viaturas",
           "Checklists",
-          "",
-          "Pendências",
           "Defeitos",
-          "Manutenção",
           "Relatórios",
           "Configurações",
         ][i],
@@ -116,7 +113,7 @@ test("fluxos de administração e responsividade", async (t) => {
     }
   }
   await p.setViewportSize({ width: 1380, height: 950 });
-  await nav(7);
+  await nav(4);
   await p.click("#more");
   for (const period of ["week", "month"]) {
     await p.click(`[data-days="${period}"]`);
@@ -147,6 +144,19 @@ test("fluxos de administração e responsividade", async (t) => {
   );
   assert.match(await p.textContent(".print-criteria"), /De .*Até/);
   await p.emulateMedia({ media: "screen" });
+  const total = await p.locator("#results tbody tr").count();
+  const [download] = await Promise.all([
+    p.waitForEvent("download"),
+    p.click("#export"),
+  ]);
+  assert.match(
+    download.suggestedFilename(),
+    /^defeitos-\d{4}-\d{2}-\d{2}\.csv$/,
+  );
+  const text = readFileSync(await download.path(), "utf8");
+  assert(text.startsWith("\ufeffRegistro;Viatura;Data (Manaus)"));
+  const lines = text.trim().split("\r\n");
+  assert.equal(lines.length - 1, total);
   await nav(0);
   assert.equal(await p.locator(".ring circle").count(), 3);
   assert.equal(await p.locator(".columns button").count(), 7);
@@ -244,7 +254,7 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.selectOption("[name=shift]", "Não informado");
   assert.equal(await p.locator("#results tbody tr").count(), 4);
 
-  await nav(5);
+  await nav(3);
   assert.equal(await p.locator("#new-task").count(), 0);
   await p.evaluate(() => {
     const key = "cicom:demo:v1";
@@ -266,7 +276,7 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.reload();
   await p.waitForSelector("header sup");
   assert.equal(await p.textContent("header sup"), "6");
-  await nav(8);
+  await nav(5);
   assert.equal(await p.locator(".preferences details").count(), 3);
   assert.equal(
     await p.locator(".preferences details:last-child li").count(),
@@ -274,12 +284,12 @@ test("fluxos de administração e responsividade", async (t) => {
   );
   await p.uncheck("#alerts [value=check]");
   assert.equal(await p.textContent("header sup"), "1");
-  assert.equal(await p.textContent('nav [data-go="5"] b'), "6");
+  assert.equal(await p.textContent('nav [data-go="3"] b'), "6");
   await p.reload();
   await p.click("#bell");
   assert.equal(await p.locator("#results tbody tr").count(), 1);
   assert(await p.isVisible("input[data-kind=task]"));
-  await nav(8);
+  await nav(5);
   await p.uncheck("#alerts [value=task]");
   assert.equal(await p.locator("#bell sup").count(), 0);
   await nav(0);
@@ -290,12 +300,12 @@ test("fluxos de administração e responsividade", async (t) => {
     await p.locator("#results tbody tr").count(),
     Number(await p.textContent("#bell sup")),
   );
-  await nav(8);
+  await nav(5);
   await p.uncheck("#alerts [value=fault]");
   await p.check("#alerts [value=task]");
   await p.check("#alerts [value=check]");
   await p.reload();
-  await nav(5);
+  await nav(3);
   await p.fill("#activity-search", "Checar");
   await p.click("input[data-kind=task]");
   assert.equal(await p.inputValue("#save [name=status]"), "Resolvida");
@@ -311,10 +321,6 @@ test("fluxos de administração e responsividade", async (t) => {
     .locator(".activity input[type=checkbox]")
     .evaluateAll((els) => els.map((e) => e.checked));
   assert.deepEqual(flags, [...flags].sort());
-  assert.equal(
-    await p.locator('nav [data-go="4"],nav [data-go="6"]').count(),
-    0,
-  );
   await p.selectOption(".activity select", "Elétrica");
   assert((await p.locator(".activity tbody tr").count()) > 0);
   await p.locator("input[data-kind=fault]").first().click();

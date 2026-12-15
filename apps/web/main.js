@@ -3,12 +3,7 @@ import { preferences, readAlerts, saveAlerts } from "./preferences.js";
 import { activities, activityPanel, activityRows } from "./activity.js";
 import { activeTasks, taskDetail } from "./tasks.js";
 import "./style.css";
-import {
-  FEATURES,
-  states,
-  recurring,
-  allowed,
-} from "../../packages/core/index.js";
+import { states, recurring, allowed, csv } from "../../packages/core/index.js";
 import { request } from "./service.js";
 import { dashboard } from "./dashboard.js";
 import {
@@ -32,10 +27,7 @@ const pages = [
   "Visão geral",
   "Viaturas",
   "Checklists",
-  "Escala / Agenda",
-  "Pendências",
   "Defeitos",
-  "Manutenção",
   "Relatórios",
   "Configurações",
 ];
@@ -43,10 +35,7 @@ const symbols = [
   "layout-dashboard",
   "car-front",
   "clipboard-check",
-  "calendar-days",
-  "inbox",
   "triangle-alert",
-  "wrench",
   "chart-column",
   "settings",
 ];
@@ -57,24 +46,23 @@ let db,
   period = 7,
   filters = {},
   timer;
-const groups = { 0: "Painel", 1: "Operação", 7: "Administração" };
+const groups = { 0: "Painel", 1: "Operação", 4: "Administração" };
 const pending = () => db.checks.filter((r) => r.status === "Pendente");
 let alerts = readAlerts();
 function bell() {
   const count = activities(db).filter(
     (a) => !a.done && alerts.includes(a.kind),
   ).length;
-  return `<button id="bell" aria-label="Notificações" data-go="${alerts.length ? 5 : 8}" data-alerts="yes" title="${alerts.length ? "Atividades em aberto" : "Ativar notificações"}">${icon("bell")}${count ? `<sup>${count}</sup>` : ""}</button>`;
+  return `<button id="bell" aria-label="Notificações" data-go="${alerts.length ? 3 : 5}" data-alerts="yes" title="${alerts.length ? "Atividades em aberto" : "Ativar notificações"}">${icon("bell")}${count ? `<sup>${count}</sup>` : ""}</button>`;
 }
 function shell() {
   $("header").innerHTML =
     `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
   $("aside").innerHTML =
-    `<nav>${pages.map((p, i) => ([3, 4, 6].includes(i) ? "" : `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 5 && db ? `<b>${pending().length + activeTasks(db).length}</b>` : ""}</button>`)).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
+    `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 3 && db ? `<b>${pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
   icons();
 }
 function navigate(i, f = {}) {
-  if (i === 3 && !FEATURES.schedule) return;
   page = i;
   filters = f;
   dialog.close();
@@ -84,17 +72,7 @@ function navigate(i, f = {}) {
   window.scrollTo(0, 0);
 }
 const rows = () =>
-  [
-    [],
-    db.vehicles,
-    db.checks,
-    [],
-    pending(),
-    db.faults,
-    db.faults,
-    db.faults,
-    db.log,
-  ][page];
+  [[], db.vehicles, db.checks, db.faults, db.faults, db.log][page];
 const unique = (a) => [...new Set(a)].sort();
 const fullStamp = (date) =>
   new Date(date).toLocaleString("pt-BR", {
@@ -114,10 +92,10 @@ function refreshActivity() {
 function list() {
   const data = rows(),
     checks = page === 2,
-    report = page === 7;
+    report = page === 4;
   const options = (key) => unique(data.map((r) => r[key]));
   const action = report
-    ? '<button type="button" class="primary" id="print">Imprimir relatório</button>'
+    ? '<button type="button" id="export">Exportar CSV</button><button type="button" class="primary" id="print">Imprimir relatório</button>'
     : checks
       ? '<button type="button" class="primary" id="pending-only">Ver pendentes</button>'
       : allowed(user.role, "vehicle")
@@ -157,6 +135,41 @@ window.addEventListener("beforeprint", () => {
   const time = $(".report-head time");
   if (time) time.textContent = fullStamp(Date.now());
 });
+let reportRows = [];
+const repeatSet = () => new Set(recurring(db.faults));
+function exportReport(records, repeat) {
+  const header = [
+    "Registro",
+    "Viatura",
+    "Data (Manaus)",
+    "Categoria",
+    "Problema",
+    "Situação",
+    "Recorrente",
+    "Providência",
+    "Atualizado em",
+  ];
+  const body = records.map((r) => [
+    r.id,
+    r.prefix,
+    fullStamp(r.date),
+    r.category,
+    r.issue,
+    r.status,
+    repeat.has(r) ? "Sim" : "Não",
+    r.note,
+    r.updated ? fullStamp(r.updated) : "",
+  ]);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob(["\ufeff" + csv([header, ...body])], {
+      type: "text/csv;charset=utf-8",
+    }),
+  );
+  link.download = "defeitos-" + day(new Date().toISOString()) + ".csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
 function results() {
   const f = Object.fromEntries(new FormData($("#filters"))),
     repeat = new Set(recurring(db.faults));
@@ -168,7 +181,7 @@ function results() {
     $("#pending-only").textContent =
       f.status === "Pendente" ? "Ver todos" : "Ver pendentes";
   const invalid = Boolean(f.start && f.end && f.start > f.end);
-  if ($("#print")) $("#print").disabled = invalid;
+  if ($("#print")) $("#print").disabled = $("#export").disabled = invalid;
   if (invalid) {
     $("#results").innerHTML =
       '<p role="alert">A data inicial deve ser anterior ou igual à data final.</p>';
@@ -186,14 +199,15 @@ function results() {
         .toLowerCase()
         .includes(f.q.trim().toLowerCase()),
   );
+  if (page === 4) reportRows = filtered;
   const vehicle = page === 1,
-    check = [2, 4].includes(page);
+    check = page === 2;
   if (check) filtered.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   $("#results").innerHTML =
-    (page === 7 ? printCriteria(f, filtered) : "") +
+    (page === 4 ? printCriteria(f, filtered) : "") +
     (check
       ? `<div class="review-summary"><span><b>${filtered.length}</b> checklists</span><span><b>${filtered.filter((r) => r.status === "Pendente").length}</b> aguardando conferência</span><span><b>${filtered.filter((r) => r.issue).length}</b> com relato de defeito</span></div>`
-      : `<p>${filtered.length} registro(s) ${page === 7 ? " · " + unique(filtered.map((x) => x.prefix)).length + " viatura(s)" : ""}</p>`) +
+      : `<p>${filtered.length} registro(s) ${page === 4 ? " · " + unique(filtered.map((x) => x.prefix)).length + " viatura(s)" : ""}</p>`) +
     table(
       [
         "Viatura",
@@ -233,13 +247,11 @@ function render() {
     `<div class="heading"><h1>${pages[page]}</h1>${page === 0 ? `<span>${icon("calendar-days")}${new Date().toLocaleDateString("pt-BR", { dateStyle: "long", timeZone: "America/Manaus" })}</span><button id="reload" aria-label="Atualizar">${icon("refresh-cw")}</button>` : ""}</div>` +
     (page === 0
       ? dashboard(db, period, goal)
-      : page === 8
+      : page === 5
         ? `<section class="settings"><h2>Ambiente</h2>${details([
             ["Unidade", "24ª CICOM • PMAM"],
             ["Perfil ativo", user.role],
 
-            ["Agenda", "Indisponível"],
-            ["Ausências e atrasos", "Não apurados"],
             [
               "Google Workspace",
               DEMO
@@ -249,10 +261,10 @@ function render() {
             ["E-mails", "Desativados"],
             ["Dados", DEMO ? "Somente neste navegador" : "Institucional"],
           ])}<!--LOCAL_DOWNLOAD--></section>${preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
-        : page === 5
+        : page === 3
           ? activityPanel(db, filters)
           : list());
-  if (page === 5) refreshActivity();
+  if (page === 3) refreshActivity();
   if ($("#filters")) results();
   icons();
 }
@@ -294,7 +306,7 @@ function detail(r, type, back) {
       ? e.prefix === r.prefix
       : e.id === r.id &&
         e.prefix === r.prefix &&
-        ([2, 4].includes(type)
+        (type === 2
           ? ["review", "reopen"].includes(e.action) || e.status === "Conferido"
           : !["review", "reopen"].includes(e.action) &&
             e.status !== "Conferido"),
@@ -325,7 +337,7 @@ function detail(r, type, back) {
               `<button data-record="${esc(c.id)}" data-kind="${data === db.checks ? 2 : 5}" data-parent="${esc(r.id)}">Abrir</button>`,
             ]),
         );
-  } else if ([2, 4].includes(type)) {
+  } else if (type === 2) {
     html +=
       details([
         ["Checklist", r.id],
@@ -508,7 +520,7 @@ document.addEventListener("click", (e) => {
     modal(
       user.name,
       details([["Perfil", user.role]]) +
-        '<button data-go="8">Configurações</button>',
+        '<button data-go="5">Configurações</button>',
     );
   if (b.id === "close") dialog.close();
   if (b.id === "add") vehicleForm();
@@ -530,10 +542,11 @@ document.addEventListener("click", (e) => {
     );
   }
   if (b.id === "print") window.print();
+  if (b.id === "export") exportReport(reportRows, repeatSet());
   if (fault)
     detail(
       db.faults.find((r) => r.id === fault),
-      5,
+      3,
     );
 
   if (id && !b.form)
@@ -598,11 +611,11 @@ document.addEventListener("submit", async (e) => {
     });
     db = data;
     dialog.close();
-    if (page === 5) {
+    if (page === 3) {
       render();
     } else if (
       ["review", "reopen"].includes(form.dataset.action) &&
-      [2, 4].includes(page)
+      page === 2
     ) {
       shell();
 

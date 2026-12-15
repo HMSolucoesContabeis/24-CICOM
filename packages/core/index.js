@@ -1,4 +1,3 @@
-export const FEATURES = { schedule: false };
 export const roles = ["Administrador", "Operador", "Consulta"];
 export const states = [
   "Defeito relatado",
@@ -18,7 +17,6 @@ export function allowed(role, action, status) {
       taskStates.includes(status) &&
       (role === roles[0] || (role === roles[1] && status !== "Aberta"))
     );
-  if (action === "schedule") return FEATURES.schedule && role === roles[0];
   if (action === "editVehicle" || action === "reopen") return role === roles[0];
   if (action === "read") return roles.includes(role);
   if (action === "review") return roles.slice(0, 2).includes(role);
@@ -33,6 +31,13 @@ export function allowed(role, action, status) {
 }
 export function sheetValue(value) {
   return /^[\s]*[=+@-]/.test(value) ? "'" + value : value;
+}
+export function csv(rows) {
+  const cell = (v) => {
+    const s = sheetValue(String(v ?? "").replace(/\r?\n/g, " "));
+    return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  return rows.map((r) => r.map(cell).join(";")).join("\r\n") + "\r\n";
 }
 export function ingest(db, row) {
   if (!row.id || !row.date || !row.prefix) throw Error("Registro incompleto");
