@@ -43,6 +43,12 @@ if (hml) {
   screens.sent[1] =
     "<p>Se houver uma conta habilitada, você receberá as instruções por e-mail.</p>";
 }
+// A link opened in an existing login tab may change only the fragment.
+if (hml)
+  window.addEventListener("hashchange", () => {
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (params.has("activate") || params.has("recovery")) location.reload();
+  });
 const activation =
   hml && new URLSearchParams(location.hash.slice(1)).has("activate");
 if (activation) screens.reset[0] = "Ativar acesso à frota";
@@ -101,7 +107,12 @@ function show(step) {
       if (response.ok) {
         token = "";
         show(data.step);
-      } else form.querySelector("[role=alert]").textContent = data.error;
+      } else {
+        const firstAccess = hml && step === "login" && response.status === 401;
+        form.querySelector("[role=alert]").textContent = firstAccess
+          ? "Acesso não confirmado. No primeiro acesso, abra o link de ativação do e-mail neste navegador e crie sua senha. Se já ativou, confira o e-mail e a senha do aplicativo."
+          : data.error;
+      }
     } catch {
       form.querySelector("[role=alert]").textContent =
         "Falha de conexão. Tente novamente.";

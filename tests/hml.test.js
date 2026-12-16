@@ -90,7 +90,7 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
     await page.click(".primary");
   }
   await login();
-  await page.getByText(/Acesso não confirmado/).waitFor();
+  await page.getByText(/Acesso não confirmado.*link de ativação/).waitFor();
   active = true;
   await login();
   await page.waitForSelector("#profile");
@@ -139,7 +139,7 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   await page.getByText("Confira seu e-mail").waitFor();
   assert(sent);
   await page.goto(origin + "/#recovery=" + "a".repeat(48));
-  await page.reload();
+  await page.getByText("Criar nova senha").waitFor();
   await page.fill("#password", "password-new-123");
   assert.equal(page.url(), origin + "/");
   await page.click(".primary");
@@ -147,7 +147,6 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   assert(changed);
   assert.equal(verifiedType, "recovery");
   await page.goto(origin + "/#activate=" + "b".repeat(48));
-  await page.reload();
   await page.getByText("Ativar acesso à frota").waitFor();
   assert.equal(page.url(), origin + "/");
   await page.fill("#password", "nova-senha-ficticia");
