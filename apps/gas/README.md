@@ -74,3 +74,13 @@ Antes de alterar um vínculo existente, revise bibliotecas, APIs, acionadores e 
 2. Em Google Auth Platform → Clientes, crie um cliente do tipo Aplicativo para computador. Baixe o JSON e mantenha o nome original client_secret...json. Coloque somente esse JSON ao lado de Instalar-OAuth.cmd na pasta extraída, em local privado.
 3. Execute Instalar-OAuth.cmd. Ele usa a opção --creds do CLASP e exige o arquivo próprio. O consentimento solicita script.projects para gerenciar projetos de script e userinfo.email para identificar a conta. Esse acesso abrange os projetos acessíveis à conta. O instalador executa apenas a leitura do projeto indicado e o backup. Uma credencial de outro cliente no perfil local padrão é substituída após login bem-sucedido.
 4. Confira o nome do aplicativo e escolha a conta operacional no navegador. Não compartilhe o JSON, tokens ou URL de retorno. O login no Windows não autentica a sessão na nuvem nem concede acesso à planilha ao sistema.
+
+### Perfil de checklist com 73 colunas
+
+Na propriedade privada integration, use `"profile":"checklist73"`, `"sourceTimeZone":"America/Puerto_Rico"` se esse for o fuso da origem, e `"noIssue":[]` para começar com as regras básicas. Mantenha source, store, gid, triggerOwner e headers com os 73 títulos exatos na ordem original, inclusive repetições. Esse perfil dispensa columns. Não altere o fuso da planilha. A interface apresenta os horários em Manaus.
+
+O carimbo de envio vem de A. B identifica a viatura, C informa o turno e F é exibido como nome informado no checklist. Os espaços junto ao hífen são removidos apenas na chave de associação. As 73 respostas são preservadas por posição. A data adicional de BS não substitui o carimbo de envio. Os links de imagens são preservados sem baixar os arquivos.
+
+Q, AA, AE, AL, AR, BC e BM encerram os sete grupos. Cada grupo produz no máximo um relato por checklist. O texto livre e os itens marcados COM ALTERAÇÃO ou CARECA são reunidos. Ausência de texto, sem alteração, sem alterações, S.A e S/A não geram relato por si só. As opções NÃO e NÃO POSSUI nos itens ficam para conferência. Os relatos são preliminares e não mudam a disponibilidade da viatura.
+
+Consulte review na prévia privada. Linhas com possível teste, identificação incompatível ou observação composta só por números, pontos, espaços e hífens ficam fora do lote, sem exclusão na fonte. Resolva as exceções em uma cópia privada ou revise as regras antes de habilitar captura. Como o identificador usa a posição da linha, preserve a ordem e não reutilize linhas. O perfil exige uma base nova ou migração previamente validada.

@@ -151,3 +151,66 @@ test("prévia valida 177 linhas fictícias sem escrever e reconcilia o lote", ()
   assert.equal(ctx.capture_().existing, 177);
   assert.equal(read().checks.length, 177);
 });
+
+test("73 colunas preservam títulos repetidos, separam relatos e isolam linhas ambíguas", () => {
+  const { ctx, rows, config, read, events } = fixture();
+  const header = Array.from({ length: 73 }, (_, i) => "Campo " + i);
+  header[0] = "Carimbo de data/hora";
+  header[1] = "VTR";
+  header[2] = "TURNO";
+  header[5] = "NOME DE GUERRA";
+  for (const col of [16, 26, 30, 37, 43, 54, 64])
+    header[col] = "ENUMERE E DESCREVA AS ALTERAÇÕES ENCONTRADAS.";
+  const row = header.map(() => "");
+  row[0] = new Date();
+  row[1] = "DEMO - 1234";
+  row[5] = "Exemplo";
+  row[16] = "Sem alterações.";
+  row[17] = "COM ALTERAÇÃO";
+  row[26] = "Observação A";
+  row[30] = "Observação B";
+  row[32] = "NÃO";
+  row[41] = "CARECA";
+  row[43] = "S/A";
+  row[44] = "NÃO POSSUI";
+  const bad = [...row];
+  bad[1] = "DEMO - 1234, DEMO - 1235";
+  const sample = [...row];
+  sample[64] = "Documento teste";
+  const unclear = [...row];
+  unclear[54] = "00";
+  rows.splice(0, rows.length, header, row, bad, sample, unclear);
+  Object.assign(config, {
+    profile: "checklist73",
+    headers: header,
+    sourceTimeZone: "America/Puerto_Rico",
+  });
+  const open = ctx.SpreadsheetApp.openById;
+  ctx.SpreadsheetApp.openById = (id) => ({
+    ...open(id),
+    getSpreadsheetTimeZone: () => "America/Puerto_Rico",
+  });
+  const preview = ctx.previewHistory_();
+  assert.equal(preview.total, 4);
+  assert.equal(preview.candidates, 1);
+  assert.equal(preview.review.length, 3);
+  assert.equal(preview.reports, 3);
+  assert.equal(events.length, 1);
+  assert.equal(ctx.importHistory_().imported, 1);
+  assert.equal(ctx.capture_().imported, 0);
+  const { faults, checks } = read();
+  assert.equal(checks[0].prefix, "DEMO-1234");
+  assert.equal(Object.keys(checks[0].original).length, 73);
+  assert.equal(new Set(faults.map((f) => f.id)).size, 3);
+  assert(faults.every((f) => f.checkId === checks[0].id));
+  assert.equal(
+    faults.find((f) => f.category === "Ambiente interno").issue,
+    "Observação B",
+  );
+  assert.match(
+    faults.find((f) => f.category === "Sistema elétrico").issue,
+    /Observação A/,
+  );
+  config.sourceTimeZone = "America/Manaus";
+  assert.throws(() => ctx.capture_(), /fuso/);
+});

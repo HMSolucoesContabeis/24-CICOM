@@ -1,3 +1,4 @@
+export { checklist73 } from "./checklist.js";
 export const FEATURES = { schedule: false };
 export const roles = ["Administrador", "Operador", "Consulta"];
 export const states = [
@@ -38,13 +39,14 @@ export function ingest(db, row) {
   if (!row.id || !row.date || !row.prefix) throw Error("Registro incompleto");
   if (db.checks.some((c) => c.id === row.id)) return false;
   db.checks.unshift({ ...JSON.parse(JSON.stringify(row)), status: "Pendente" });
-  if (row.issue)
+  for (const report of row.reports ?? (row.issue ? [row] : []))
     db.faults.unshift({
-      id: row.id,
+      id: report.slot ? row.id + "-" + report.slot : row.id,
+      checkId: row.id,
       date: row.date,
       prefix: row.prefix,
-      category: row.category || "Sem categoria",
-      issue: row.issue,
+      category: report.category || "Sem categoria",
+      issue: report.issue,
       status: states[0],
     });
   return true;

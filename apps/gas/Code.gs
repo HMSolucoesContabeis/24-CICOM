@@ -171,10 +171,17 @@ function sync_(cfg, user, dryRun = false) {
     (db, append) => {
       const book = SpreadsheetApp.openById(cfg.source);
       const source = book.getSheets().find((s) => s.getSheetId() === cfg.gid);
-      if (!source || book.getSpreadsheetTimeZone() !== "America/Manaus")
+      const zone = cfg.sourceTimeZone ?? "America/Manaus";
+      if (
+        !source ||
+        !["America/Manaus", "America/Puerto_Rico"].includes(zone) ||
+        book.getSpreadsheetTimeZone() !== zone
+      )
         throw Error("Confira a aba e o fuso da origem");
       const [header, ...rows] = source.getDataRange().getValues();
-      const map = cfg.columns;
+      const positional = cfg.profile === "checklist73";
+      const map = positional ? {} : cfg.columns;
+      const review = [];
       if (
         !Array.isArray(cfg.headers) ||
         JSON.stringify(header) !== JSON.stringify(cfg.headers) ||
@@ -184,9 +191,10 @@ function sync_(cfg, user, dryRun = false) {
             h.trim() &&
             !["__proto__", "constructor", "prototype"].includes(h),
         ) ||
-        new Set(header).size !== header.length ||
+        (!positional && new Set(header).size !== header.length) ||
         !map ||
-        !["date", "prefix", "issue"].every((k) => header.includes(map[k])) ||
+        (!positional &&
+          !["date", "prefix", "issue"].every((k) => header.includes(map[k]))) ||
         !Object.values(map).every((h) => header.includes(h)) ||
         !Array.isArray(cfg.noIssue)
       )
@@ -197,13 +205,20 @@ function sync_(cfg, user, dryRun = false) {
       const pending = [];
       rows.forEach((cells, i) => {
         if (cells.every((v) => v === "")) return;
-        const original = Object.fromEntries(
-          header.map((h, j) => [h, cells[j]]),
-        );
+        const parsed = positional
+          ? Core.checklist73(header, cells, i + 2, cfg.noIssue)
+          : null;
+        const original =
+          parsed?.original ??
+          Object.fromEntries(header.map((h, j) => [h, cells[j]]));
         const value = (k) =>
           map[k] ? String(original[map[k]] ?? "").trim() : "";
-        const date = original[map.date];
-        const prefix = value("prefix").toUpperCase();
+        const date = positional ? cells[0] : original[map.date];
+        const prefix = parsed?.prefix ?? value("prefix").toUpperCase();
+        if (parsed?.reasons.length) {
+          review.push({ line: i + 2, reasons: parsed.reasons });
+          return;
+        }
         if (
           Object.prototype.toString.call(date) !== "[object Date]" ||
           !Number.isFinite(+date) ||
@@ -231,6 +246,14 @@ function sync_(cfg, user, dryRun = false) {
           category: value("category"),
           source: "Google Forms · " + cfg.gid + " · linha " + (i + 2),
           original,
+          ...(parsed
+            ? {
+                driver: parsed.driver,
+                shift: parsed.shift,
+                reports: parsed.reports,
+                issue: parsed.issue,
+              }
+            : {}),
         };
         const old = existing.get(id);
         if (old) {
@@ -259,11 +282,15 @@ function sync_(cfg, user, dryRun = false) {
         imported++;
       }
       return {
-        total: seen.size,
+        total: seen.size + review.length,
+        review,
         imported: dryRun ? 0 : imported,
         existing: existing.size,
         candidates: pending.length,
-        reports: pending.filter((r) => r.issue).length,
+        reports: pending.reduce(
+          (n, r) => n + (r.reports?.length ?? Number(Boolean(r.issue))),
+          0,
+        ),
       };
     },
     dryRun,
