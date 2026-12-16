@@ -25,8 +25,8 @@ export function dashboard(db, n, goal) {
  <section class="narrow"><h2>Indicadores do período</h2>
  ${[
    ["clipboard-check", "Checklists recebidos", count(c), 2],
-   ["triangle-alert", "Defeitos relatados", count(f), 5],
-   ["repeat-2", "Defeitos recorrentes", count(recurring(f)), 5],
+   ["triangle-alert", "Defeitos relatados", count(f), 3],
+   ["repeat-2", "Defeitos recorrentes", count(recurring(f)), 3],
    [
      "inbox",
      "Pendentes de conferência",
@@ -39,7 +39,7 @@ export function dashboard(db, n, goal) {
        `<button class="metric" data-go="${id}" data-status="${i === 3 ? "Pendente" : ""}" data-start="${start}" data-repeat="${i === 2 ? "sim" : ""}">${icon(ic)}${title}<strong>${value}</strong>${icon("chevron-right")}</button>`,
    )
    .join("")}</section>
- <section class="wide"><h2>Últimas ocorrências<button data-go="5">Ver todas ${icon("arrow-right")}</button></h2>
+ <section class="wide"><h2>Últimas ocorrências<button data-go="3">Ver todas ${icon("arrow-right")}</button></h2>
  ${table(
    ["Viatura", "Ocorrência", "Situação", "Registro"],
    f
@@ -51,5 +51,5 @@ export function dashboard(db, n, goal) {
        stamp(r.date),
      ]),
  )}</section>
- <section class="narrow"><h2>Providências<button data-go="8">Histórico ${icon("arrow-right")}</button></h2>${timeline(log.slice(0, 4))}</section></div>`;
+ <section class="narrow"><h2>Providências<button data-go="5">Histórico ${icon("arrow-right")}</button></h2>${timeline(log.slice(0, 4))}</section></div>`;
 }

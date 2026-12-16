@@ -8,8 +8,8 @@ import {
   ingest,
   recurring,
   sheetValue,
+  csv,
   roles,
-  FEATURES,
 } from "../packages/core/index.js";
 import { seed } from "../apps/web/demo.js";
 test("importação idempotente e separação entre relato e estado", () => {
@@ -34,13 +34,21 @@ test("importação idempotente e separação entre relato e estado", () => {
   assert.equal(v.status, "Em operação");
   assert.equal(sheetValue(" =1"), "' =1");
 });
+test("CSV usa ponto e vírgula, escapa aspas e neutraliza fórmulas", () => {
+  assert.equal(
+    csv([
+      ["a;b", 'diz "oi"', "=SOMA(1)", "linha\nnova", null],
+      ["-1", "ok", "", "x", "y"],
+    ]),
+    '"a;b";"diz ""oi""";\'=SOMA(1);linha nova;\r\n\'-1;ok;;x;y\r\n',
+  );
+});
 test("recorrências exigem mesmo prefixo, categoria e relato", () => {
   const rows = seed().faults;
   assert.equal(recurring(rows).length, 1);
   assert.equal(recurring(rows.slice(1)).length, 0);
 });
-test("agenda e permissões", () => {
-  assert.equal(FEATURES.schedule, false);
+test("permissões", () => {
   for (const role of roles) assert(!allowed(role, "schedule"));
   assert(!allowed(roles[2], "review"));
   assert(!allowed("", "read"));

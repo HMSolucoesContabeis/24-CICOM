@@ -17,7 +17,7 @@ Para validar, execute `npm test`. A suíte usa Chromium em /usr/bin/chromium ou 
 
 ## Operação em demonstração
 
-Use o sino para conferir respostas pendentes. Abra uma viatura para consultar históricos. Defeitos reúne as atividades e o acompanhamento de manutenção. Abra a ocorrência, escolha a situação e registre a providência. A restrição do veículo depende de decisão administrativa. O perfil de demonstração é Administrador. Relatórios filtram defeitos por registro e imprimem os critérios selecionados. Esta semana começa na segunda-feira e Este mês começa no dia 1, ambos até hoje em Manaus. A agenda permanece desabilitada e nenhuma falta é inferida.
+Use o sino para conferir respostas pendentes. Abra uma viatura para consultar históricos. Defeitos reúne as atividades e o acompanhamento de manutenção. Abra a ocorrência, escolha a situação e registre a providência. A restrição do veículo depende de decisão administrativa. O perfil de demonstração é Administrador. Relatórios filtram defeitos por registro e imprimem os critérios selecionados. O botão Exportar CSV baixa o resultado filtrado em UTF-8 com ponto e vírgula, aberto direto no Excel em português, e neutraliza células iniciadas por fórmula. Esta semana começa na segunda-feira e Este mês começa no dia 1, ambos até hoje em Manaus. Nenhuma falta é inferida.
 
 ## Limites e implantação futura
 
@@ -29,7 +29,7 @@ Configurar permissões mínimas, retenção, destinatários autorizados e prefer
 
 ## Validação local
 
-A suíte verifica 6 módulos em 7 larguras, pesquisa, recorrência, cadastro, armazenamento, escape de HTML, conferência e mudança de situação. Testes Node verificam duplicidade por ID, preservação de respostas, escopo de perfis, agenda e recusa do backend com serviços simulados. Não houve teste com Workspace real nem certificação WCAG.
+A suíte verifica 6 módulos em 7 larguras, pesquisa, recorrência, cadastro, armazenamento, escape de HTML, conferência e mudança de situação. Testes Node verificam duplicidade por ID, preservação de respostas, escopo de perfis e recusa do backend com serviços simulados. Não houve teste com Workspace real nem certificação WCAG.
 
 ### Ficha de viatura
 Em Viaturas, use Abrir para acessar o histórico e os registros vinculados. Administradores podem editar a identificação interna opcional e única, modelo e observações. O prefixo é a chave de vínculo e permanece fixo. O histórico registra valores anteriores e novos. A versão do cadastro detecta edições desatualizadas ao salvar na demonstração. O armazenamento local não oferece transações entre abas.
