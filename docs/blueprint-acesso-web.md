@@ -125,3 +125,17 @@ O vínculo em `public.cicom_memberships` deve ser provisionado pela administraç
 O servidor guarda o token de acesso somente em memória e descarta o refresh token. O desafio expira em dois minutos. A sessão local dura no máximo 15 minutos, sem renovação. O navegador recebe um cookie opaco. A tela consulta o vínculo ao retornar ao foco e a cada 30 segundos. Ainda não há rotas de frota. Este servidor local não deve ser implantado.
 
 Antes do piloto, desativar cadastro direto em Authentication > Providers, validar convites, inscrição do autenticador e recuperação em domínio aprovado, testar uma conta sintética ponta a ponta e implementar sessões persistentes revogáveis e autorização por ação. O cadastro direto no provedor não concede vínculo.
+
+### Primeiro acesso em homologação
+
+O canal de convites é o painel do Supabase Auth. Antes de enviar qualquer convite autorizado, desligue **Allow new users to sign up** e configure o modelo **Invite user** para apontar ao domínio aprovado com o fragmento `#invite={{ .TokenHash }}`. Para desenvolvimento no mesmo computador, o destino é `http://localhost:3101/#invite={{ .TokenHash }}`. O modelo padrão com redirecionamento de sessão não funciona neste fluxo. Não use links locais para usuários externos.
+
+A administração do banco deve conferir a identidade e o UUID da conta convidada em Authentication → Users. No editor SQL de homologação, execute a função abaixo substituindo o marcador pelo UUID conferido.
+
+```sql
+select cicom_private.set_membership('<uuid>'::uuid, 'consulta', true);
+```
+
+Use o perfil mínimo necessário entre `consulta`, `operador` e `administrador`. A mesma função permite mudar o perfil ou suspender o acesso passando `false`. O histórico em `cicom_private.access_history` identifica o papel do banco que executou a operação. A identificação individual de administradores ainda depende da interface de gestão.
+
+O aplicativo remove o fragmento da barra de endereço, valida o convite no Supabase após o envio do formulário e permite configurar a senha e o autenticador. Se o cadastro do autenticador for interrompido após salvar a senha, entre novamente com a senha definida. A chave manual e o QR Code são segredos individuais. Não os compartilhe. O acesso depende de MFA e vínculo ativo. A homologação não envia e-mails automaticamente.

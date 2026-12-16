@@ -5,9 +5,33 @@ import { staging } from "../apps/access/hml.js";
 import { chromium } from "playwright";
 import { existsSync } from "node:fs";
 test("Homologação exige MFA e revê o vínculo do servidor", async (t) => {
-  let active = false;
+  let active = false,
+    used = false,
+    saved = false;
   const server = staging("sb_publishable_mock", async (url, opts) => {
     const ok = (data) => Response.json(data);
+    if (url.endsWith("/auth/v1/verify")) {
+      if (used || JSON.parse(opts.body).type !== "invite")
+        return new Response(null, { status: 403 });
+      used = true;
+      return ok({
+        access_token: "pending",
+        user: { id: "test", invited_at: "yes", email_confirmed_at: "yes" },
+      });
+    }
+    if (url.endsWith("/user") && opts.method === "PUT") {
+      saved = true;
+      return ok({});
+    }
+    if (saved && url.endsWith("/factors"))
+      return ok({
+        id: "y",
+        totp: {
+          secret: "TESTSECRET",
+          qr_code:
+            '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"></svg>',
+        },
+      });
     if (url.includes("/token?"))
       return ok({
         access_token: "pending",
@@ -62,4 +86,31 @@ test("Homologação exige MFA e revê o vínculo do servidor", async (t) => {
   active = false;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.waitForSelector("#email");
+
+  active = true;
+  const invite = origin + "/#invite=" + "a".repeat(48);
+  async function activate() {
+    await page.goto(invite);
+    await page.reload();
+    assert.equal(page.url(), origin + "/");
+    await page.fill("#password", "test-password-123");
+    await page.click(".primary");
+  }
+  await activate();
+  await page.waitForSelector(".setup img");
+  assert(
+    await page.locator(".setup img").evaluate(async (img) => {
+      await img.decode();
+      return img.naturalWidth > 0;
+    }),
+  );
+  assert.equal(await page.textContent(".setup code"), "TESTSECRET");
+  await page.fill("#code", "123456");
+  await page.click(".primary");
+  await page.getByText(/Perfil de consulta/).waitFor();
+  assert(!(await page.content()).includes("TESTSECRET"));
+  await page.click(".primary");
+  await page.waitForSelector("#email");
+  await activate();
+  await page.getByText(/Acesso não confirmado/).waitFor();
 });

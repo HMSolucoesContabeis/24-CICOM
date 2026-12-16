@@ -13,9 +13,9 @@ export function staging(key, request = fetch) {
   const sessions = new Map();
   let count = 0,
     until = 0;
-  async function api(path, token, body) {
+  async function api(path, token, body, method) {
     const r = await request(base + path, {
-      method: body ? "POST" : "GET",
+      method: method ?? (body ? "POST" : "GET"),
       redirect: "error",
       signal: AbortSignal.timeout(8000),
       headers: {
@@ -47,7 +47,7 @@ export function staging(key, request = fetch) {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      "default-src 'self'; font-src data:; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     );
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -112,11 +112,11 @@ export function staging(key, request = fetch) {
           "; Secure; HttpOnly; Path=/; SameSite=Lax; Max-Age=" +
           ttl,
       );
-    function issue(s, ttl, step) {
+    function issue(s, ttl, step, setup) {
       const value = randomBytes(32).toString("hex");
       sessions.set(digest(value), { ...s, end: Date.now() + ttl * 1000 });
       cookie(value, ttl);
-      return reply(200, { step });
+      return reply(200, { step, setup });
     }
     try {
       let raw = "";
@@ -125,7 +125,7 @@ export function staging(key, request = fetch) {
         raw += chunk;
         if (raw.length > 2048) return reply(413, { error: denied });
       }
-      const { email, password, code } = JSON.parse(raw);
+      const { email, password, code, token } = JSON.parse(raw);
       const s = sessions.get(id);
       if (path === "/logout") {
         sessions.delete(id);
@@ -134,23 +134,65 @@ export function staging(key, request = fetch) {
           await api("/auth/v1/logout?scope=local", s.token, {}).catch(() => {});
         return reply(200, { step: "login" });
       }
-      if (path === "/login") {
+      if (path === "/login" || path === "/invite") {
         sessions.delete(id);
+        const invite = path === "/invite";
         if (
-          typeof email !== "string" ||
           typeof password !== "string" ||
-          password.length < 12
+          password.length < 12 ||
+          password.length > 128
         )
           throw Error();
-        const user = await api("/auth/v1/token?grant_type=password", null, {
-          email,
-          password,
-        });
-        const f = user.user.factors?.find(
+        if (
+          invite
+            ? typeof token !== "string" ||
+              !/^[A-Za-z0-9_-]{32,256}$/.test(token)
+            : typeof email !== "string"
+        )
+          throw Error();
+        const user = invite
+          ? await api("/auth/v1/verify", null, {
+              type: "invite",
+              token_hash: token,
+            })
+          : await api("/auth/v1/token?grant_type=password", null, {
+              email,
+              password,
+            });
+        if (
+          !user.user.email_confirmed_at ||
+          !user.access_token ||
+          !user.user.id
+        )
+          throw Error();
+        let f = user.user.factors?.find(
           (f) => f.factor_type === "totp" && f.status === "verified",
         );
-        if (!user.user.email_confirmed_at || !f || !user.access_token)
-          throw Error();
+        let setup;
+        if (invite) {
+          if (!user.user.invited_at || f) throw Error();
+          await api("/auth/v1/user", user.access_token, { password }, "PUT");
+        }
+        if (!f) {
+          if (
+            !user.user.invited_at ||
+            user.user.factors?.some((f) => f.status === "verified")
+          )
+            throw Error();
+          f = await api("/auth/v1/factors", user.access_token, {
+            factor_type: "totp",
+            issuer: "24 CICOM",
+          });
+          const { qr_code, secret } = f.totp;
+          if (!secret || !qr_code) throw Error();
+          setup = {
+            secret,
+            qr: qr_code.startsWith("data:image/svg+xml")
+              ? qr_code
+              : "data:image/svg+xml;charset=utf-8," +
+                encodeURIComponent(qr_code),
+          };
+        }
         const route = "/auth/v1/factors/" + encodeURIComponent(f.id);
         const challenge = await api(
           route + "/challenge",
@@ -167,6 +209,7 @@ export function staging(key, request = fetch) {
           },
           120,
           "verify",
+          setup,
         );
       }
       if (

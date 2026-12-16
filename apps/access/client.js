@@ -47,11 +47,20 @@ const screens = {
 const hml = document.documentElement.dataset.hml === "true";
 if (hml) {
   screens.login.pop();
+  screens.invite = [
+    "Ativar minha conta",
+    "<p>Crie uma senha com pelo menos 12 caracteres.</p>" + password(true),
+    "Configurar autenticador",
+    "Voltar ao login",
+  ];
+
   screens.verify[1] = screens.verify[1].replace("de teste", "do autenticador");
   screens.active[1] =
     "<p>Sessão verificada. A frota permanece desconectada.</p>";
 }
-let token = hml ? "" : location.hash.slice(1);
+let token = hml
+  ? new URLSearchParams(location.hash.slice(1)).get("invite") || ""
+  : location.hash.slice(1);
 let timer;
 async function check() {
   try {
@@ -74,7 +83,7 @@ window.addEventListener("focus", () => {
 });
 
 history.replaceState(null, "", "/");
-function show(step) {
+function show(step, setup) {
   clearInterval(timer);
   timer = null;
   if (hml && step === "active") {
@@ -83,6 +92,16 @@ function show(step) {
   }
   const [title, fields, action, link] = screens[step];
   form.innerHTML = `<h1 tabindex="-1">${title}</h1>${fields}<p role="alert"></p><button class="primary">${action}</button>${link ? '<button type="button" class="link">' + link + "</button>" : ""}`;
+  if (step === "verify" && setup) {
+    const info = document.createElement("section");
+    info.className = "setup";
+    info.innerHTML =
+      '<p>Leia o QR Code com seu aplicativo autenticador e digite o código gerado.</p><img alt="QR Code para configurar o autenticador"><details><summary>Usar chave manual</summary><code></code></details>';
+    info.querySelector("img").src = setup.qr;
+    info.querySelector("code").textContent = setup.secret;
+    form.querySelector("h1").textContent = "Configurar autenticador";
+    form.querySelector("h1").after(info);
+  }
   form.querySelector("h1").focus();
   const eye = form.querySelector(".eye");
   if (eye)
@@ -120,7 +139,7 @@ function show(step) {
       const data = await response.json();
       if (response.ok) {
         token = "";
-        show(data.step);
+        show(data.step, data.setup);
       } else form.querySelector("[role=alert]").textContent = data.error;
     } catch {
       form.querySelector("[role=alert]").textContent =
@@ -132,4 +151,4 @@ function show(step) {
     }
   };
 }
-show(token ? "reset" : "login");
+show(token ? (hml ? "invite" : "reset") : "login");
