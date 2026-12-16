@@ -109,3 +109,9 @@ Manter cópias criptografadas, testar restauração em ambiente isolado e reconc
 ### Referências técnicas
 
 [Supabase MFA](https://supabase.com/docs/guides/auth/auth-mfa) · [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) · [Vercel OIDC](https://vercel.com/docs/oidc) · [Google Workload Identity Federation](https://cloud.google.com/iam/docs/workload-identity-federation) · [OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+
+## Protótipo local de acesso
+
+Execute `npm run access` após instalar as dependências. Abra http://127.0.0.1:3100 e use exclusivamente a conta fictícia exibida no terminal. O terminal simula o autenticador e a caixa de entrada. O código vale por dois minutos e permite cinco tentativas. O link de recuperação vale por dez minutos e funciona uma única vez. Reiniciar o processo descarta tudo.
+
+O servidor de teste atende somente na interface local. A confirmação termina em uma tela isolada, sem sessão operacional ou acesso ao painel. Não publique esse servidor. A saída de credenciais fictícias no terminal, o cookie local e o armazenamento temporário são exclusivos da simulação. Para homologação, substituir o simulador pelo Supabase Auth dedicado, com convites, autenticador real, políticas da unidade e sessões revogáveis conforme a seção 4.

@@ -15,7 +15,8 @@
     "gas:backup": "node scripts/gas-sync.js backup",
     "gas:push": "npm test && node scripts/gas-sync.js push",
     "gas:setup": "node scripts/gas-setup.js",
-    "sheets:check": "node --env-file-if-exists=.env.sheets apps/sheets/check.js"
+    "sheets:check": "node --env-file-if-exists=.env.sheets apps/sheets/check.js",
+    "access": "npm run build && node apps/access/server.js"
   },
   "devDependencies": {
     "@google/clasp": "3.4.1",

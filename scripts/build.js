@@ -31,3 +31,13 @@ writeFileSync(
   core.outputFiles[0].text + "\n" + read("apps/gas/Code.gs"),
 );
 copyFileSync("apps/gas/appsscript.json", "dist/gas/appsscript.json");
+
+mkdirSync("dist/access", { recursive: true });
+for (const name of ["index.html", "client.js"])
+  copyFileSync("apps/access/" + name, "dist/access/" + name);
+await build({
+  entryPoints: ["apps/access/style.css"],
+  outfile: "dist/access/style.css",
+  bundle: true,
+  loader: { ".woff2": "dataurl" },
+});
