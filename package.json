@@ -18,7 +18,8 @@
     "sheets:check": "node --env-file-if-exists=.env.sheets apps/sheets/check.js",
     "access": "npm run build && node apps/access/server.js",
     "access:hml": "npm run build && node --env-file=.env.hml apps/access/hml.js",
-    "access:sheets": "npm run build && node --env-file=.env.hml --env-file=.env.sheets apps/access/hml.js --sheets"
+    "access:sheets": "npm run build && node --env-file=.env.hml --env-file=.env.sheets apps/access/hml.js --sheets",
+    "build:preview": "npm run build && node scripts/preview.js"
   },
   "devDependencies": {
     "@google/clasp": "3.4.1",

@@ -26,7 +26,7 @@ O aplicativo não oferece gestão de usuários. O banco registra a operação em
 
 ## 4. Sessão e recuperação
 
-Após a validação da senha, o servidor consulta o vínculo ativo na unidade. A política RLS exige uma sessão real por senha no Supabase. O cookie opaco Secure, HttpOnly e SameSite=Lax expira em até 12 horas. O servidor mantém tokens apenas em memória, renova o acesso ao provedor e encerra a sessão local após 15 minutos sem interação. A verificação automática a cada 30 segundos não prolonga a sessão. Use Sair ao trocar de turno.
+Após a validação da senha, o servidor consulta o vínculo ativo na unidade. A política RLS exige uma sessão real por senha no Supabase. O cookie opaco Secure, HttpOnly e SameSite=Lax expira em até 12 horas. No modo local, o servidor mantém tokens apenas em memória, renova o acesso ao provedor e encerra a sessão local após 15 minutos sem interação. A verificação automática a cada 30 segundos não prolonga a sessão. Use Sair ao trocar de turno.
 
 Configure o modelo **Reset Password** do Supabase com o endereço aprovado seguido de `/#recovery={{ .TokenHash }}`. Para teste local no mesmo computador, use `http://localhost:3101/#recovery={{ .TokenHash }}`. O cliente remove o fragmento da barra de endereço. O servidor verifica o token, define a nova senha e solicita encerramento global das sessões. O link padrão do provedor não atende a esse formato.
 
@@ -61,4 +61,10 @@ A versão de teste grava a frota fictícia como um documento JSON por unidade em
 
 Além da sessão por senha e do vínculo ativo, a política exige um segredo do servidor gerado com 32 bytes aleatórios em hexadecimal. O banco mantém somente o SHA-256 do texto UTF-8 em cicom_private.gateway. A migração fecha o acesso por padrão. Em um ambiente novo, provisionar o hash por canal restrito e instalar o segredo correspondente somente no backend. A rotação exige atualizar ambos. Não incluir o segredo em logs, frontend ou Git. O teste SQL fleet.sql usa rollback e pressupõe uma base de homologação sem frota inicializada.
 
-O projeto 24-cicom-homologacao da Vercel tem proteção de prévias. Não conectar a branch principal a uma publicação automática. Antes da primeira prévia, adaptar o servidor local para HTTPS com origem permitida, armazenar sessões de forma compartilhada e criptografada e configurar os segredos somente no ambiente Preview. A pasta dist contém outras versões do sistema e nunca deve ser exposta inteira.
+## 9. Prévia privada
+
+O comando `npm run build:preview` gera somente a função de homologação, as rotas e o manifesto em `dist/preview`. Nunca publique a pasta dist inteira. A função aceita exclusivamente VERCEL_ENV igual a preview e o hostname atribuído à implantação. A versão local continua separada.
+
+CICOM_KEY, CICOM_GATE e CICOM_SEAL ficam restritas ao ambiente Preview. A função cifra sessões com AES-256-GCM, vinculando cada registro ao hash do cookie. A chave CICOM_SEAL contém 32 bytes aleatórios codificados em hexadecimal. Trocar essa chave invalida a leitura de sessões anteriores. A política da tabela exige o segredo do servidor. O login consulta o vínculo institucional a cada requisição protegida.
+
+**Projeto pausado.** A primeira implantação solicitada com target preview foi classificada pela Vercel como production. Mantenha o projeto pausado até remover a implantação de produção e revisar os destinos. Não vincule a branch principal à publicação automática. Antes de disponibilizar qualquer prévia, confirme o destino e a proteção contra acesso anônimo.

@@ -14,13 +14,15 @@ export function staging(
   request = fetch,
   readSheet = null,
   gate = process.env.CICOM_GATE,
+  runtime = {},
 ) {
   if (!key?.startsWith("sb_publishable_"))
     throw Error("Configure a chave publicável de homologação");
-  const sessions = new Map();
+  const sessions = runtime.store ?? new Map();
+  const asset = runtime.asset ?? readFileSync;
   if (!readSheet && !/^[a-f0-9]{64}$/.test(gate))
     throw Error("Configure CICOM_GATE no servidor");
-  const panel = readFileSync(
+  const panel = asset(
     "dist/" + (readSheet ? "panel-sheets" : "panel") + "/index.html",
     "utf8",
   );
@@ -62,7 +64,7 @@ export function staging(
       renew: Date.now() + (auth.expires_in - 30) * 1000,
     };
   }
-  async function member(s) {
+  async function member(s, id) {
     if (!s.token || Date.now() >= s.end) throw Error();
     if (Date.now() >= s.renew) {
       s.refreshing ??= api("/auth/v1/token?grant_type=refresh_token", null, {
@@ -73,6 +75,7 @@ export function staging(
           delete s.refreshing;
         });
       await s.refreshing;
+      if (runtime.store && id) await sessions.save(id, s);
     }
     const rows = await api(
       "/rest/v1/cicom_memberships?select=user_id,unit",
@@ -86,7 +89,7 @@ export function staging(
       throw Error();
   }
   return createServer(async (req, res) => {
-    const host = "localhost:" + req.socket.localPort;
+    const host = runtime.host ?? "localhost:" + req.socket.localPort;
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader(
       "Content-Security-Policy",
@@ -113,7 +116,7 @@ export function staging(
             ? "text/javascript; charset=utf-8"
             : "text/css",
       );
-      const file = readFileSync(
+      const file = asset(
         "dist/access/" + (html ? "index.html" : path.slice(1)),
         "utf8",
       );
@@ -134,13 +137,13 @@ export function staging(
       )?.[1] || "",
     );
     if (path === "/painel" && req.method === "GET") {
-      const s = sessions.get(id);
+      const s = id === digest("") ? undefined : await sessions.get(id);
       try {
         if (!s || s.idle <= Date.now()) throw Error();
-        await member(s);
-        if (sessions.get(id) !== s) throw Error();
+        await member(s, id);
+        if (!runtime.store && sessions.get(id) !== s) throw Error();
       } catch {
-        sessions.delete(id);
+        await sessions.delete(id);
         return res.writeHead(303, { Location: "/" }).end();
       }
       const nonce = randomBytes(20).toString("base64");
@@ -160,13 +163,14 @@ export function staging(
     }
     if (
       req.method !== "POST" ||
-      req.headers.origin !== "http://" + host ||
+      req.headers.origin !== (runtime.host ? "https://" : "http://") + host ||
       req.headers["content-type"] !== "application/json"
     )
       return reply(403, {});
     const now = Date.now();
-    for (const [id, s] of sessions)
-      if (s.end <= now || s.idle <= now) sessions.delete(id);
+    if (!runtime.store)
+      for (const [id, s] of sessions)
+        if (s.end <= now || s.idle <= now) await sessions.delete(id);
     if (now >= until) {
       count = 0;
       until = now + 60000;
@@ -181,20 +185,29 @@ export function staging(
           "; Secure; HttpOnly; Path=/; SameSite=Lax; Max-Age=" +
           ttl,
       );
-    function issue(s, ttl, step) {
+    async function issue(s, ttl, step) {
       const value = randomBytes(32).toString("hex");
-      sessions.set(digest(value), { ...s, end: Date.now() + ttl * 1000 });
+      await sessions.set(digest(value), { ...s, end: Date.now() + ttl * 1000 });
       cookie(value, ttl);
       return reply(200, { step });
     }
     try {
-      let raw = "";
-      req.setEncoding("utf8");
-      for await (const chunk of req) {
-        raw += chunk;
-        if (raw.length > (path === "/fleet" ? 8192 : 2048))
-          return reply(413, { error: denied });
+      let raw =
+        runtime.host && req.body
+          ? typeof req.body === "string"
+            ? req.body
+            : JSON.stringify(req.body)
+          : "";
+      if (!raw) {
+        req.setEncoding("utf8");
+        for await (const chunk of req) {
+          raw += chunk;
+          if (raw.length > (path === "/fleet" ? 8192 : 2048))
+            return reply(413, { error: denied });
+        }
       }
+      if (raw.length > (path === "/fleet" ? 8192 : 2048))
+        return reply(413, { error: denied });
       const {
         email,
         password,
@@ -204,14 +217,14 @@ export function staging(
         command,
         revision,
       } = JSON.parse(raw);
-      const s = sessions.get(id);
+      const s = id === digest("") ? undefined : await sessions.get(id);
       if (
         (version !== undefined || path === "/fleet") &&
         (!s || !version || s.version !== version)
       )
         return reply(401, { error: denied });
       if (path === "/logout") {
-        sessions.delete(id);
+        await sessions.delete(id);
         cookie("", 0);
         if (s?.token)
           await api("/auth/v1/logout?scope=local", s.token, {}).catch(() => {});
@@ -239,8 +252,10 @@ export function staging(
         });
         if (!auth.user?.id || !auth.access_token) throw Error();
         await api("/auth/v1/user", auth.access_token, { password }, "PUT");
-        for (const [k, v] of sessions)
-          if (v.uid === auth.user.id) sessions.delete(k);
+        if (runtime.store) await sessions.revoke(auth.user.id);
+        else
+          for (const [k, v] of sessions)
+            if (v.uid === auth.user.id) sessions.delete(k);
         await api("/auth/v1/logout?scope=global", auth.access_token, {});
         return reply(200, { step: "changed" });
       }
@@ -250,7 +265,7 @@ export function staging(
         typeof password === "string" &&
         password
       ) {
-        sessions.delete(id);
+        await sessions.delete(id);
         const auth = await api("/auth/v1/token?grant_type=password", null, {
           email,
           password,
@@ -273,8 +288,8 @@ export function staging(
         return issue(account, 43200, "active");
       }
       if (path === "/fleet" && s) {
-        await member(s);
-        if (sessions.get(id) !== s) throw Error();
+        await member(s, id);
+        if (!runtime.store && sessions.get(id) !== s) throw Error();
         if (readSheet) {
           if (command) return reply(403, { error: denied });
           let snapshot;
@@ -283,8 +298,8 @@ export function staging(
           } catch {
             return reply(503, { error: "Planilha indisponível" });
           }
-          await member(s);
-          if (sessions.get(id) !== s) throw Error();
+          await member(s, id);
+          if (!runtime.store && sessions.get(id) !== s) throw Error();
           snapshot.user.name = s.name;
           return reply(200, snapshot);
         }
@@ -295,26 +310,36 @@ export function staging(
           if ([401, 403].includes(error.status)) throw error;
           return reply(503, { error: "Frota indisponível" });
         }
-        if (sessions.get(id) !== s) throw Error();
+        if (!runtime.store && sessions.get(id) !== s) throw Error();
         if (result.status) return reply(result.status, { error: result.error });
-        if (command) s.idle = Date.now() + 900000;
+        if (command) {
+          s.idle = Date.now() + 900000;
+          await sessions.save?.(id, s);
+        }
         return reply(200, result);
       }
       if (path === "/session" && s) {
-        await member(s);
-        if (sessions.get(id) === s) {
-          if (interaction === true) s.idle = now + 900000;
+        await member(s, id);
+        if (runtime.store || sessions.get(id) === s) {
+          if (interaction === true) {
+            s.idle = now + 900000;
+            await sessions.save?.(id, s);
+          }
           return reply(200, { step: "active" });
         }
       }
       throw Error();
     } catch {
-      if (path === "/session" || path === "/fleet") sessions.delete(id);
+      if (path === "/session" || path === "/fleet") await sessions.delete(id);
       return reply(401, { error: denied });
     }
   });
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  typeof LOCAL_ONLY === "undefined" &&
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   const { CICOM_KEY, SHEETS_ACCOUNT, SHEETS_URL } = process.env;
   let read = null;
   if (process.argv.includes("--sheets")) {
