@@ -14,12 +14,16 @@
     "gas:status": "npm run build && clasp status",
     "gas:backup": "node scripts/gas-sync.js backup",
     "gas:push": "npm test && node scripts/gas-sync.js push",
-    "gas:setup": "node scripts/gas-setup.js"
+    "gas:setup": "node scripts/gas-setup.js",
+    "sheets:check": "node --env-file-if-exists=.env.sheets apps/sheets/check.js"
   },
   "devDependencies": {
     "@google/clasp": "3.4.1",
     "esbuild": "^0.28.2",
     "playwright": "^1.66.0",
     "prettier": "^3.10.3"
+  },
+  "dependencies": {
+    "google-auth-library": "10.5.0"
   }
 }

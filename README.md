@@ -47,3 +47,5 @@ A grade mantém as pendências existentes sem oferecer criação manual. A inges
 Em Configurações, expanda cada perfil para consultar suas ações permitidas. A consulta usa as regras do domínio e mantém o perfil da sessão. A atribuição de acessos institucionais continua no servidor.
 
 Na demonstração, escolha os avisos de checklists, pendências e defeitos. A seleção fica em localStorage na chave `cicom:demo:alerts:v1`. Remova a chave e recarregue para restaurar os padrões. O sino abre a seleção de atividades em aberto ou as configurações quando tudo está silenciado. O contador lateral continua somando todas as conferências e pendências administrativas abertas. Nenhum aviso é enviado por e-mail.
+
+Para validar a origem diretamente pelo Node com uma conta de serviço, consulte o [guia de leitura do Google Sheets](apps/sheets/README.md).
