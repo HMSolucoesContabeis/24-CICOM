@@ -115,3 +115,13 @@ Manter cópias criptografadas, testar restauração em ambiente isolado e reconc
 Execute `npm run access` após instalar as dependências. Abra http://127.0.0.1:3100 e use exclusivamente a conta fictícia exibida no terminal. O terminal simula o autenticador e a caixa de entrada. O código vale por dois minutos e permite cinco tentativas. O link de recuperação vale por dez minutos e funciona uma única vez. Reiniciar o processo descarta tudo.
 
 O servidor de teste atende somente na interface local. A confirmação termina em uma tela isolada, sem sessão operacional ou acesso ao painel. Não publique esse servidor. A saída de credenciais fictícias no terminal, o cookie local e o armazenamento temporário são exclusivos da simulação. Para homologação, substituir o simulador pelo Supabase Auth dedicado, com convites, autenticador real, políticas da unidade e sessões revogáveis conforme a seção 4.
+
+## Homologação local com Supabase
+
+Execute `npm run access:hml` e acesse http://localhost:3101 em Chromium. O servidor lê apenas a chave publicável do projeto de homologação em `CICOM_KEY` no arquivo local ignorado `.env.hml`. A origem do Supabase é fixa. Use somente contas de teste com e-mail confirmado, senha de pelo menos 12 caracteres e autenticador TOTP já verificado. A simulação em `npm run access` continua independente.
+
+O vínculo em `public.cicom_memberships` deve ser provisionado pela administração antes do login. Começa inativo. Não existem permissões de escrita para clientes. A política permite ler apenas o próprio perfil ativo após MFA. Alterações invalidam tokens anteriores pela data de emissão. O teste SQL em `supabase/tests/access.sql` usa transação com rollback em homologação.
+
+O servidor guarda o token de acesso somente em memória e descarta o refresh token. O desafio expira em dois minutos. A sessão local dura no máximo 15 minutos, sem renovação. O navegador recebe um cookie opaco. A tela consulta o vínculo ao retornar ao foco e a cada 30 segundos. Ainda não há rotas de frota. Este servidor local não deve ser implantado.
+
+Antes do piloto, desativar cadastro direto em Authentication > Providers, validar convites, inscrição do autenticador e recuperação em domínio aprovado, testar uma conta sintética ponta a ponta e implementar sessões persistentes revogáveis e autorização por ação. O cadastro direto no provedor não concede vínculo.

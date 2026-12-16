@@ -44,9 +44,43 @@ const screens = {
     "Sair",
   ],
 };
-let token = location.hash.slice(1);
+const hml = document.documentElement.dataset.hml === "true";
+if (hml) {
+  screens.login.pop();
+  screens.verify[1] = screens.verify[1].replace("de teste", "do autenticador");
+  screens.active[1] =
+    "<p>Sessão verificada. A frota permanece desconectada.</p>";
+}
+let token = hml ? "" : location.hash.slice(1);
+let timer;
+async function check() {
+  try {
+    const r = await fetch("/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    if (!r.ok) throw Error();
+    const { profile } = await r.json();
+    if (timer)
+      form.querySelector("p").textContent =
+        "Perfil de " + profile + " · Homologação";
+  } catch {
+    if (timer) show("login");
+  }
+}
+window.addEventListener("focus", () => {
+  if (timer) check();
+});
+
 history.replaceState(null, "", "/");
 function show(step) {
+  clearInterval(timer);
+  timer = null;
+  if (hml && step === "active") {
+    timer = setInterval(check, 30000);
+    check();
+  }
   const [title, fields, action, link] = screens[step];
   form.innerHTML = `<h1 tabindex="-1">${title}</h1>${fields}<p role="alert"></p><button class="primary">${action}</button>${link ? '<button type="button" class="link">' + link + "</button>" : ""}`;
   form.querySelector("h1").focus();
