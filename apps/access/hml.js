@@ -212,6 +212,7 @@ export function staging(
         email,
         password,
         token,
+        activation,
         interaction,
         version,
         command,
@@ -247,7 +248,7 @@ export function staging(
         password.length <= 128
       ) {
         const auth = await api("/auth/v1/verify", null, {
-          type: "recovery",
+          type: activation === true ? "signup" : "recovery",
           token_hash: token,
         });
         if (!auth.user?.id || !auth.access_token) throw Error();

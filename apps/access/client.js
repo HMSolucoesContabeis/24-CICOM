@@ -43,8 +43,13 @@ if (hml) {
   screens.sent[1] =
     "<p>Se houver uma conta habilitada, você receberá as instruções por e-mail.</p>";
 }
+const activation =
+  hml && new URLSearchParams(location.hash.slice(1)).has("activate");
+if (activation) screens.reset[0] = "Ativar acesso à frota";
 let token = hml
-  ? new URLSearchParams(location.hash.slice(1)).get("recovery") || ""
+  ? new URLSearchParams(location.hash.slice(1)).get(
+      activation ? "activate" : "recovery",
+    ) || ""
   : location.hash.slice(1);
 history.replaceState(null, "", "/");
 function show(step) {
@@ -85,7 +90,11 @@ function show(step) {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...body, token }),
+          body: JSON.stringify({
+            ...body,
+            token,
+            ...(step === "reset" && activation ? { activation: true } : {}),
+          }),
         },
       );
       const data = await response.json();

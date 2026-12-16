@@ -8,6 +8,7 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   let active = false,
     changed = false,
     sent = false;
+  let verifiedType;
   let stored;
   const server = staging(
     "sb_publishable_mock",
@@ -37,7 +38,10 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
         sent = true;
         return ok({});
       }
-      if (url.endsWith("/verify") && JSON.parse(opts.body).type === "recovery")
+      if (
+        url.endsWith("/verify") &&
+        (verifiedType = JSON.parse(opts.body).type)
+      )
         return ok({ user: { id: "test" }, access_token: "reset" });
       if (
         url.endsWith("/user") &&
@@ -141,6 +145,15 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   await page.click(".primary");
   await page.getByText("Senha atualizada").waitFor();
   assert(changed);
+  assert.equal(verifiedType, "recovery");
+  await page.goto(origin + "/#activate=" + "b".repeat(48));
+  await page.reload();
+  await page.getByText("Ativar acesso à frota").waitFor();
+  assert.equal(page.url(), origin + "/");
+  await page.fill("#password", "nova-senha-ficticia");
+  await page.click(".primary");
+  await page.getByText("Senha atualizada").waitFor();
+  assert.equal(verifiedType, "signup");
   assert.equal(await page.evaluate(() => localStorage.length), 0);
 });
 
