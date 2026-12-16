@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -8,7 +9,9 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   let active = false,
     changed = false,
     sent = false;
-  let verifiedType,
+  let challenge,
+    redirect,
+    verifiedType,
     used = false;
   let stored;
   const server = staging(
@@ -35,9 +38,26 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
           expires_in: 3600,
           refresh_token: "private",
         });
-      if (url.endsWith("/recover")) {
+      if (new URL(url).pathname === "/auth/v1/recover") {
+        redirect = new URL(url).searchParams.get("redirect_to");
+        const payload = JSON.parse(opts.body);
+        if (payload.code_challenge_method !== "s256") throw Error();
+        challenge = payload.code_challenge;
         sent = true;
         return ok({});
+      }
+      if (url.endsWith("grant_type=pkce")) {
+        const body = JSON.parse(opts.body);
+        if (
+          !challenge ||
+          createHash("sha256")
+            .update(body.code_verifier)
+            .digest("base64url") !== challenge ||
+          body.auth_code !== "a".repeat(36)
+        )
+          return new Response(null, { status: 400 });
+        challenge = null;
+        return ok({ user: { id: "test" }, access_token: "reset" });
       }
       if (url.endsWith("/verify")) {
         const data = JSON.parse(opts.body);
@@ -149,6 +169,8 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   await page.click(".primary");
   await page.getByText("Confira seu e-mail").waitFor();
   assert(sent);
+  assert.equal(redirect, origin + "/");
+  await page.click("summary");
   await page.fill("#password", "outra-senha-123");
   await page.fill("#code", "000000");
   await page.click(".primary");
@@ -184,6 +206,30 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   await page.click(".primary");
   await page.getByText("Senha atualizada").waitFor();
   assert.equal(verifiedType, "signup");
+  changed = false;
+  const callback = origin + "/?code=" + "a".repeat(36);
+  const other = await browser.newPage();
+  await other.goto(callback);
+  await other.fill("#password", "outra-senha-123");
+  await other.click(".primary");
+  await other.getByText(/mesmo navegador/).waitFor();
+  assert(!changed);
+  await other.close();
+  await page.goto(callback);
+  assert.equal(page.url(), origin + "/");
+  await page.fill("#password", "outra-senha-123");
+  await page.click(".primary");
+  await page.getByText("Senha atualizada").waitFor();
+  assert(changed);
+  assert(!challenge);
+  assert(
+    !(await page.context().cookies()).find(
+      (c) => c.name === "__Host-cicom-recovery",
+    ),
+  );
+  await page.goto(origin + "/?error=access_denied#error=access_denied");
+  await page.getByText(/Link inválido ou expirado/).waitFor();
+  assert.equal(page.url(), origin + "/");
   assert.equal(await page.evaluate(() => localStorage.length), 0);
 });
 

@@ -40,14 +40,14 @@ const screens = {
 };
 const hml = document.documentElement.dataset.hml === "true";
 if (hml) {
-  screens.recover[2] = "Enviar código";
+  screens.recover[2] = "Enviar link de recuperação";
   screens.sent = [
     "Confira seu e-mail",
-    '<p>Se houver uma conta habilitada, você receberá um código. Use o mais recente.</p><label for="code">Código recebido por e-mail</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required>' +
+    '<p>Se houver uma conta habilitada, abra o link do e-mail mais recente neste mesmo navegador para criar uma nova senha.</p><details><summary>Recebi um código</summary><label for="code">Código recebido por e-mail</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required>' +
       password(true) +
-      "<p>Use pelo menos 12 caracteres.</p>",
+      "<p>Use pelo menos 12 caracteres.</p></details>",
     "Salvar senha",
-    "Solicitar outro código",
+    "Solicitar novo link",
   ];
 }
 // A link opened in an existing login tab may change only the fragment.
@@ -65,6 +65,11 @@ let token = hml
       activation ? "activate" : "recovery",
     ) || ""
   : location.hash.slice(1);
+let authCode = hml ? new URLSearchParams(location.search).get("code") : "";
+const failed =
+  hml &&
+  (new URLSearchParams(location.search).has("error") ||
+    new URLSearchParams(location.hash.slice(1)).has("error"));
 history.replaceState(null, "", "/");
 function show(step) {
   if (hml && step === "active") {
@@ -80,6 +85,14 @@ function show(step) {
     form.querySelector("#code").addEventListener("input", (e) => {
       e.target.value = e.target.value.replace(/[^0-9]/g, "");
     });
+  if (step === "sent" && hml) {
+    const details = form.querySelector("details"),
+      button = form.querySelector(".primary");
+    button.hidden = true;
+    details.ontoggle = () => {
+      button.hidden = !details.open;
+    };
+  }
   const eye = form.querySelector(".eye");
   if (eye)
     eye.onclick = () => {
@@ -90,6 +103,7 @@ function show(step) {
   if (link)
     form.querySelector(".link").onclick = () => {
       token = "";
+      authCode = "";
       show(step === "login" || step === "sent" ? "recover" : "login");
     };
   form.onsubmit = async (event) => {
@@ -125,6 +139,7 @@ function show(step) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...body,
+            ...(step === "reset" && authCode ? { authCode } : {}),
             token,
             ...(step === "reset" && activation ? { activation: true } : {}),
           }),
@@ -133,6 +148,7 @@ function show(step) {
       const data = await response.json();
       if (response.ok) {
         token = "";
+        authCode = "";
         show(data.step);
       } else {
         const firstAccess = hml && step === "login" && response.status === 401;
@@ -150,8 +166,11 @@ function show(step) {
     }
   };
 }
-show(token ? "reset" : "login");
-if (hml && !token)
+show(failed ? "recover" : token || authCode ? "reset" : "login");
+if (failed)
+  form.querySelector("[role=alert]").textContent =
+    "Link inválido ou expirado. Solicite um novo link.";
+if (hml && !token && !authCode && !failed)
   fetch("/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

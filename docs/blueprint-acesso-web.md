@@ -28,7 +28,9 @@ O aplicativo não oferece gestão de usuários. O banco registra a operação em
 
 Após a validação da senha, o servidor consulta o vínculo ativo na unidade. A política RLS exige uma sessão real por senha no Supabase. O cookie opaco Secure, HttpOnly e SameSite=Lax expira em até 12 horas. No modo local, o servidor mantém tokens apenas em memória, renova o acesso ao provedor e encerra a sessão local após 15 minutos sem interação. A verificação automática a cada 30 segundos não prolonga a sessão. Use Sair ao trocar de turno.
 
-Em Authentication → Email Templates → Reset Password, use o conteúdo de [recovery.html](../supabase/templates/recovery.html). O modelo usa `{{ .Token }}` e dispensa redirecionamento. Após solicitar a recuperação, digite o código do e-mail no próprio aplicativo e defina a nova senha. A API verifica o código com o e-mail informado e solicita encerramento global das sessões após a troca. A ativação inicial por link permanece disponível.
+Em Authentication → URL Configuration, configure Site URL e Redirect URLs com a origem HTTPS exata da prévia autorizada, incluindo a barra final. Atualize os campos quando mudar o domínio da prévia. Não use curingas. Mantenha o modelo padrão Reset Password. A API usa PKCE com S256 e o endereço de retorno da implantação. Abra o e-mail no mesmo navegador e perfil em que solicitou a troca. O verificador permanece em cookie HttpOnly por até uma hora. O código de retorno é removido da barra de endereço. O servidor troca o código com o Supabase e solicita encerramento global das sessões após a alteração. Solicite outro link se o anterior expirou ou aponta para localhost.
+
+Se a equipe optar pelo [modelo alternativo](../supabase/templates/recovery.html) com código numérico, use “Recebi um código”. A ativação inicial por link permanece disponível.
 
 ## 5. Sincronização sem intervenção do usuário
 

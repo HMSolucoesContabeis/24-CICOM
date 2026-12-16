@@ -102,7 +102,7 @@ export function staging(
       res.end(JSON.stringify(data));
     };
     if (req.headers.host !== host) return reply(403, {});
-    const path = req.url;
+    const path = req.url.split("?")[0];
     if (
       req.method === "GET" &&
       ["/", "/style.css", "/client.js"].includes(path)
@@ -213,6 +213,7 @@ export function staging(
         password,
         token,
         activation,
+        authCode,
         code,
         interaction,
         version,
@@ -238,7 +239,26 @@ export function staging(
         email.length <= 254
       ) {
         try {
-          await api("/auth/v1/recover", null, { email: email.trim() });
+          const verifier = randomBytes(48).toString("base64url");
+          const destination =
+            (runtime.host ? "https://" : "http://") + host + "/";
+          await api(
+            "/auth/v1/recover?redirect_to=" + encodeURIComponent(destination),
+            null,
+            {
+              email: email.trim(),
+              code_challenge: createHash("sha256")
+                .update(verifier)
+                .digest("base64url"),
+              code_challenge_method: "s256",
+            },
+          );
+          res.setHeader(
+            "Set-Cookie",
+            "__Host-cicom-recovery=" +
+              verifier +
+              "; Secure; HttpOnly; Path=/; SameSite=Lax; Max-Age=3600",
+          );
         } catch (error) {
           if (error.status === 429)
             return reply(429, {
@@ -273,20 +293,39 @@ export function staging(
           code === undefined &&
           typeof token === "string" &&
           /^[a-zA-Z0-9_-]{32,256}$/.test(token);
-        if (!otp && !link)
+        const pkce =
+          typeof authCode === "string" &&
+          /^[a-zA-Z0-9_-]{20,256}$/.test(authCode) &&
+          !token &&
+          !activation &&
+          code === undefined;
+        const verifier = req.headers.cookie?.match(
+          /(?:^|; )__Host-cicom-recovery=([a-zA-Z0-9_-]{64})(?:;|$)/,
+        )?.[1];
+        if (pkce && !verifier)
+          return reply(400, {
+            error:
+              "Abra o link no mesmo navegador em que solicitou a recuperação ou faça um novo pedido.",
+          });
+        if (!otp && !link && !pkce)
           return reply(400, { error: "Confira o código ou solicite outro." });
         let auth;
         try {
-          auth = await api(
-            "/auth/v1/verify",
-            null,
-            otp
-              ? { type: "recovery", email: email.trim(), token: code }
-              : {
-                  type: activation === true ? "signup" : "recovery",
-                  token_hash: token,
-                },
-          );
+          auth = pkce
+            ? await api("/auth/v1/token?grant_type=pkce", null, {
+                auth_code: authCode,
+                code_verifier: verifier,
+              })
+            : await api(
+                "/auth/v1/verify",
+                null,
+                otp
+                  ? { type: "recovery", email: email.trim(), token: code }
+                  : {
+                      type: activation === true ? "signup" : "recovery",
+                      token_hash: token,
+                    },
+              );
         } catch (error) {
           if (error.status === 429)
             return reply(429, { error: "Aguarde antes de tentar novamente." });
@@ -301,6 +340,11 @@ export function staging(
           });
         }
         if (!auth.user?.id || !auth.access_token) throw Error();
+        if (pkce)
+          res.setHeader(
+            "Set-Cookie",
+            "__Host-cicom-recovery=; Secure; HttpOnly; Path=/; SameSite=Lax; Max-Age=0",
+          );
         try {
           await api("/auth/v1/user", auth.access_token, { password }, "PUT");
         } catch {
@@ -309,7 +353,7 @@ export function staging(
           );
           return reply(400, {
             error:
-              "Não foi possível atualizar a senha. Solicite outro código e escolha uma senha diferente.",
+              "Não foi possível atualizar a senha. Solicite outro link e escolha uma senha diferente.",
           });
         }
         if (runtime.store) await sessions.revoke(auth.user.id);
