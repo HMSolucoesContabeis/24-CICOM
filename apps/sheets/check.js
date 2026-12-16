@@ -1,3 +1,5 @@
+import { panel } from "./panel.js";
+import { spawn } from "node:child_process";
 import { serviceClient, readSource } from "./source.js";
 const { SHEETS_URL, SHEETS_ACCOUNT } = process.env;
 if (!SHEETS_URL || !SHEETS_ACCOUNT)
@@ -9,11 +11,23 @@ try {
   phase = "emissão de credencial temporária";
   await client.getAccessToken();
   phase = "consulta e validação da planilha";
-  do {
-    const { summary } = await readSource(client, SHEETS_URL);
-    console.log(new Date().toISOString(), summary);
-    if (watch) await new Promise((resolve) => setTimeout(resolve, 300000));
-  } while (watch);
+  if (process.argv.includes("--panel")) {
+    const { url } = await panel(() => readSource(client, SHEETS_URL));
+    console.log(
+      "Painel privado. Não compartilhe este link. Use Ctrl+C para encerrar.",
+      url,
+    );
+    if (process.platform === "win32")
+      spawn("rundll32.exe", ["url.dll,FileProtocolHandler", url]).on(
+        "error",
+        () => console.log("Abra o link local no navegador."),
+      );
+  } else
+    do {
+      const { summary } = await readSource(client, SHEETS_URL);
+      console.log(new Date().toISOString(), summary);
+      if (watch) await new Promise((resolve) => setTimeout(resolve, 300000));
+    } while (watch);
 } catch (err) {
   const code = err.response?.status;
   const reason = err.response?.data?.error?.details?.find(

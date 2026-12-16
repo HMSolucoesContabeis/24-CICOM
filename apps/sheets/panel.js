@@ -1,0 +1,88 @@
+import { createServer } from "node:http";
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { once } from "node:events";
+
+export function project({ db, summary, review }) {
+  const checks = db.checks.map(
+    ({ id, prefix, date, shift, issue, source, status }) => ({
+      id,
+      prefix,
+      date,
+      shift,
+      issue,
+      source,
+      status,
+      driver: "Restrito",
+      original: {},
+    }),
+  );
+  const vehicles = [...new Set(checks.map((c) => c.prefix))]
+    .sort()
+    .map((prefix) => ({ id: prefix, prefix, status: "Não informada" }));
+  return {
+    user: { role: "Consulta", name: "Consulta local" },
+    data: {
+      checks,
+      vehicles,
+      faults: db.faults,
+      log: [],
+      tasks: [],
+      summary,
+      review,
+      updated: new Date().toISOString(),
+    },
+  };
+}
+
+export async function panel(read) {
+  const html = readFileSync(
+    new URL("../../dist/sheets/index.html", import.meta.url),
+  );
+  const token = randomBytes(32).toString("hex");
+  let data = project(await read()),
+    refresh;
+  const server = createServer(async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    );
+    const stop = (code) => {
+      res.writeHead(code);
+      res.end();
+    };
+    if (req.headers.host !== host || req.method !== "GET") return stop(403);
+    if (req.url === "/") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end(html);
+    }
+    if (
+      req.url !== "/snapshot" ||
+      req.headers.authorization !== "Bearer " + token
+    )
+      return stop(403);
+    try {
+      if (Date.now() - Date.parse(data.data.updated) >= 300000) {
+        refresh ??= read()
+          .then((result) => {
+            data = project(result);
+          })
+          .finally(() => {
+            refresh = null;
+          });
+        await refresh;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(data));
+    } catch {
+      return stop(503);
+    }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const host = "127.0.0.1:" + server.address().port;
+  return { server, url: "http://" + host + "/#" + token };
+}

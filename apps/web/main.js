@@ -57,7 +57,7 @@ function bell() {
 }
 function shell() {
   $("header").innerHTML =
-    `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
+    `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : SHEETS ? "CONSULTA LOCAL" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
   $("aside").innerHTML =
     `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 3 && db ? `<b>${pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
   icons();
@@ -256,7 +256,9 @@ function render() {
               "Google Workspace",
               DEMO
                 ? "Sem integração ativa"
-                : "Google Sheets · Base institucional",
+                : SHEETS
+                  ? "Sheets · Somente leitura"
+                  : "Google Sheets · Base institucional",
             ],
             ["E-mails", "Desativados"],
             ["Dados", DEMO ? "Somente neste navegador" : "Institucional"],
@@ -347,7 +349,7 @@ function detail(r, type, back) {
         ["Origem", r.source],
         ["Possível defeito", r.issue],
       ]) +
-      `<h3>${icon("clipboard-check")} Respostas originais</h3>` +
+      `<h3>${icon("clipboard-check")} ${SHEETS ? "Respostas originais restritas" : "Respostas originais"}</h3>` +
       details(
         Object.entries(r.original).map(([key, value]) => [
           key,
@@ -467,7 +469,7 @@ document.addEventListener("click", (e) => {
     document.body.classList.toggle(
       matchMedia("(max-width: 960px)").matches ? "open" : "compact",
     );
-  if (b.id === "reload") load();
+  if (b.id === "reload") return load();
   if (!db) return;
   if (b.dataset.key) openActivity(b.dataset);
   if (go !== undefined)
@@ -637,3 +639,8 @@ document.addEventListener("submit", async (e) => {
   }
 });
 load();
+
+if (SHEETS)
+  setInterval(() => {
+    if (page === 0 && !dialog.open && !document.hidden) load();
+  }, 300000);

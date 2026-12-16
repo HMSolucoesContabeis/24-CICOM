@@ -1,15 +1,16 @@
 import { build } from "esbuild";
 import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from "node:fs";
 const read = (p) => readFileSync(p, "utf8");
-for (const demo of [true, false]) {
-  const dir = "dist/" + (demo ? "demo" : "gas");
+for (const target of ["demo", "gas", "sheets"]) {
+  const demo = target === "demo";
+  const dir = "dist/" + target;
   mkdirSync(dir, { recursive: true });
   const bundle = await build({
     entryPoints: ["apps/web/main.js"],
     bundle: true,
     write: false,
     minify: true,
-    define: { DEMO: String(demo) },
+    define: { DEMO: String(demo), SHEETS: String(target === "sheets") },
     loader: { ".woff2": "dataurl" },
     outdir: dir,
   });
@@ -17,7 +18,7 @@ for (const demo of [true, false]) {
   const html = read("apps/web/index.html")
     .replace("/*CSS*/", () => css.text)
     .replace("/*JS*/", () => js.text);
-  writeFileSync(dir + (demo ? "/index.html" : "/Index.html"), html);
+  writeFileSync(dir + (target === "gas" ? "/Index.html" : "/index.html"), html);
 }
 const core = await build({
   entryPoints: ["packages/core/index.js"],

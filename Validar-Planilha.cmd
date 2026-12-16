@@ -16,7 +16,9 @@ if not exist "%CLOUDSDK_CONFIG%\application_default_credentials.json" call gclou
 if errorlevel 1 goto fail
 set "GOOGLE_APPLICATION_CREDENTIALS=%CLOUDSDK_CONFIG%\application_default_credentials.json"
 if not exist "%GOOGLE_APPLICATION_CREDENTIALS%" goto fail
-call npm.cmd run sheets:check
+call npm.cmd run build
+if errorlevel 1 goto fail
+call npm.cmd run sheets:check -- --panel
 if errorlevel 1 goto fail
 echo Validacao concluida. Nenhuma resposta foi gravada.
 pause

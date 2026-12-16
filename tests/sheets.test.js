@@ -62,3 +62,45 @@ test("Sheets recusa origem externa, conta comum, alteração de esquema e carimb
   assert.throws(() => snapshot([header, row]), /Cabeçalho/);
   assert.throws(() => snapshot([header, row, row], hash), /repetido/);
 });
+
+test("painel local exige sessão, não grava e restringe os campos enviados", async (t) => {
+  const { panel } = await import("../apps/sheets/panel.js");
+  const { chromium } = await import("playwright");
+  const { existsSync } = await import("node:fs");
+  const cells = [...row];
+  cells[5] = "PESSOA_RESTRITA";
+  cells[65] = "IMAGEM_RESTRITA";
+  const { server, url } = await panel(async () =>
+    snapshot([header, cells], hash),
+  );
+  t.after(() => server.close());
+  const endpoint = new URL("/snapshot", url);
+  assert.equal((await fetch(endpoint)).status, 403);
+  const headers = { Authorization: "Bearer " + new URL(url).hash.slice(1) };
+  assert.equal(
+    (await fetch(endpoint, { headers, method: "POST" })).status,
+    403,
+  );
+  const payload = await (await fetch(endpoint, { headers })).text();
+  assert.doesNotMatch(payload, /PESSOA_RESTRITA|IMAGEM_RESTRITA/);
+  const browser = await chromium.launch({
+    executablePath:
+      process.env.CHROME_PATH ||
+      (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),
+  });
+  t.after(() => browser.close());
+  const p = await browser.newPage();
+  p.setDefaultTimeout(3000);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(url);
+  await p.waitForSelector(".total");
+  assert.equal(new URL(p.url()).hash, "");
+  assert.match(await p.innerText("main"), /Viaturas observadas/);
+  assert.equal(await p.textContent(".total strong"), "1");
+  await p.click('nav [data-go="2"]');
+  await p.click("#results button");
+  assert.equal(await p.locator("dialog form").count(), 0);
+  assert.equal(await p.evaluate(() => localStorage.length), 0);
+  assert.deepEqual(errors, []);
+});

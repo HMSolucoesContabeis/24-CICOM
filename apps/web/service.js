@@ -1,7 +1,19 @@
 import { change } from "../../packages/core/index.js";
 import { seed } from "./demo.js";
 const key = "cicom:demo:v1";
+const token = SHEETS ? location.hash.slice(1) : "";
+if (SHEETS) history.replaceState(null, "", "/");
 export async function request(cmd) {
+  if (SHEETS) {
+    if (cmd || !token) throw Error("Consulta indisponível");
+    const response = await fetch("/snapshot", {
+      headers: { Authorization: "Bearer " + token },
+      cache: "no-store",
+      redirect: "error",
+    });
+    if (!response.ok) throw Error("Consulta indisponível");
+    return response.json();
+  }
   if (DEMO) {
     const data = JSON.parse(localStorage.getItem(key)) || seed();
     const user = { name: "Usuário demo", role: "Administrador" };

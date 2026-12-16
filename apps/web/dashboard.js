@@ -19,8 +19,15 @@ export function dashboard(db, n, goal) {
   const start = daysAgo(n - 1),
     count = (rows) => rows.filter((r) => day(r.date) >= start).length;
   return `<div class="grid"><div class="fleet">
- <button class="total" data-go="1"><span>Frota total</span><strong>${v.length}</strong><span>Ver viaturas ${icon("arrow-right")}</span>${drawing}</button>
- ${distribution(v)}
+ <button class="total" data-go="1"><span>${SHEETS ? "Viaturas observadas" : "Frota total"}</span><strong>${v.length}</strong><span>Ver viaturas ${icon("arrow-right")}</span>${drawing}</button>
+ ${
+   SHEETS
+     ? `<div class="tile"><h3>Respostas do formulário</h3>
+ <p>${db.summary.aptas} de ${db.summary.total} incluídas · ${db.summary.revisar} para revisão · ${db.summary.relatos} relatos preliminares</p>
+ <small>Consulta em ${stamp(db.updated)} (Manaus). A situação das viaturas e as conferências administrativas não constam na origem.</small>
+ ${db.review.length ? `<details><summary>Linhas para revisão</summary>${db.review.map((x) => `<p>Linha ${x.line} · ${esc(x.reasons.join(", "))}</p>`).join("")}</details>` : ""}</div>`
+     : distribution(v)
+ }
  </div><section class="wide"><h2>Atividade dos checklists<select id="period" aria-label="Período de atividade">${[7, 14].map((d) => `<option value="${d}" ${d === n ? "selected" : ""}>Últimos ${d} dias</option>`).join("")}</select></h2>${activity(c, n, goal)}</section>
  <section class="narrow"><h2>Indicadores do período</h2>
  ${[
@@ -29,7 +36,7 @@ export function dashboard(db, n, goal) {
    ["repeat-2", "Defeitos recorrentes", count(recurring(f)), 3],
    [
      "inbox",
-     "Pendentes de conferência",
+     SHEETS ? "Sem conferência local" : "Pendentes de conferência",
      count(c.filter((x) => x.status === "Pendente")),
      2,
    ],
