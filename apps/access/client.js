@@ -40,8 +40,15 @@ const screens = {
 };
 const hml = document.documentElement.dataset.hml === "true";
 if (hml) {
-  screens.sent[1] =
-    "<p>Se houver uma conta habilitada, você receberá as instruções por e-mail.</p>";
+  screens.recover[2] = "Enviar código";
+  screens.sent = [
+    "Confira seu e-mail",
+    '<p>Se houver uma conta habilitada, você receberá um código. Use o mais recente.</p><label for="code">Código recebido por e-mail</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required>' +
+      password(true) +
+      "<p>Use pelo menos 12 caracteres.</p>",
+    "Salvar senha",
+    "Solicitar outro código",
+  ];
 }
 // A link opened in an existing login tab may change only the fragment.
 if (hml)
@@ -49,6 +56,7 @@ if (hml)
     const params = new URLSearchParams(location.hash.slice(1));
     if (params.has("activate") || params.has("recovery")) location.reload();
   });
+let recoveryEmail = "";
 const activation =
   hml && new URLSearchParams(location.hash.slice(1)).has("activate");
 if (activation) screens.reset[0] = "Ativar acesso à frota";
@@ -66,6 +74,12 @@ function show(step) {
   const [title, fields, action, link] = screens[step];
   form.innerHTML = `<h1 tabindex="-1">${title}</h1>${fields}<p role="alert"></p><button class="primary">${action}</button>${link ? '<button type="button" class="link">' + link + "</button>" : ""}`;
   form.querySelector("h1").focus();
+  if (step === "recover" && recoveryEmail)
+    form.querySelector("#email").value = recoveryEmail;
+  if (step === "sent" && hml)
+    form.querySelector("#code").addEventListener("input", (e) => {
+      e.target.value = e.target.value.replace(/[^0-9]/g, "");
+    });
   const eye = form.querySelector(".eye");
   if (eye)
     eye.onclick = () => {
@@ -76,11 +90,11 @@ function show(step) {
   if (link)
     form.querySelector(".link").onclick = () => {
       token = "";
-      show(step === "login" ? "recover" : "login");
+      show(step === "login" || step === "sent" ? "recover" : "login");
     };
   form.onsubmit = async (event) => {
     event.preventDefault();
-    if (step === "sent" || step === "changed") return show("login");
+    if ((!hml && step === "sent") || step === "changed") return show("login");
     if (form.ariaBusy === "true") return;
     form.ariaBusy = "true";
     const buttons = form.querySelectorAll("button");
@@ -90,9 +104,22 @@ function show(step) {
     const body = Object.fromEntries(
       [...form.querySelectorAll("input")].map((i) => [i.id, i.value]),
     );
+    if (hml && step === "sent") body.email = recoveryEmail;
+    if (hml && step === "recover") recoveryEmail = body.email.trim();
+    if (
+      (step === "sent" || step === "reset") &&
+      new TextEncoder().encode(body.password).length > 72
+    ) {
+      form.querySelector("[role=alert]").textContent =
+        "Senha muito longa. Reduza o número de caracteres e tente novamente.";
+      form.ariaBusy = "false";
+      buttons.forEach((b) => (b.disabled = false));
+      submit.textContent = action;
+      return;
+    }
     try {
       const response = await fetch(
-        "/" + (step === "active" ? "logout" : step),
+        "/" + (step === "active" ? "logout" : step === "sent" ? "reset" : step),
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

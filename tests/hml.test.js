@@ -8,7 +8,8 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   let active = false,
     changed = false,
     sent = false;
-  let verifiedType;
+  let verifiedType,
+    used = false;
   let stored;
   const server = staging(
     "sb_publishable_mock",
@@ -38,11 +39,21 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
         sent = true;
         return ok({});
       }
-      if (
-        url.endsWith("/verify") &&
-        (verifiedType = JSON.parse(opts.body).type)
-      )
+      if (url.endsWith("/verify")) {
+        const data = JSON.parse(opts.body);
+        verifiedType = data.type;
+        if (!data.token_hash) {
+          if (
+            used ||
+            data.email !== "teste@example.invalid" ||
+            data.token !== "01234567" ||
+            data.type !== "recovery"
+          )
+            return new Response(null, { status: 403 });
+          used = true;
+        }
         return ok({ user: { id: "test" }, access_token: "reset" });
+      }
       if (
         url.endsWith("/user") &&
         opts.method === "PUT" &&
@@ -138,6 +149,26 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   await page.click(".primary");
   await page.getByText("Confira seu e-mail").waitFor();
   assert(sent);
+  await page.fill("#password", "outra-senha-123");
+  await page.fill("#code", "000000");
+  await page.click(".primary");
+  await page.getByText(/Código inválido/).waitFor();
+  assert(!changed);
+  await page.fill("#code", "01234567");
+  await page.click(".primary");
+  await page.getByText("Senha atualizada").waitFor();
+  assert.equal(page.url(), origin + "/");
+  assert(used && changed);
+  const replay = await page.request.post(origin + "/reset", {
+    headers: { Origin: origin },
+    data: {
+      email: "teste@example.invalid",
+      password: "outra-senha-123",
+      code: "01234567",
+    },
+  });
+  assert.equal(replay.status(), 400);
+  changed = false;
   await page.goto(origin + "/#recovery=" + "a".repeat(48));
   await page.getByText("Criar nova senha").waitFor();
   await page.fill("#password", "password-new-123");

@@ -213,6 +213,7 @@ export function staging(
         password,
         token,
         activation,
+        code,
         interaction,
         version,
         command,
@@ -236,23 +237,81 @@ export function staging(
         typeof email === "string" &&
         email.length <= 254
       ) {
-        await api("/auth/v1/recover", null, { email }).catch(() => {});
+        try {
+          await api("/auth/v1/recover", null, { email: email.trim() });
+        } catch (error) {
+          if (error.status === 429)
+            return reply(429, {
+              error: "Aguarde um minuto antes de pedir outro código.",
+            });
+          if (!error.status || error.status >= 500)
+            return reply(503, {
+              error:
+                "Não foi possível solicitar o código. Tente novamente em instantes.",
+            });
+        }
         return reply(200, { step: "sent" });
       }
-      if (
-        path === "/reset" &&
-        typeof token === "string" &&
-        /^[a-zA-Z0-9_-]{32,256}$/.test(token) &&
-        typeof password === "string" &&
-        password.length >= 12 &&
-        password.length <= 128
-      ) {
-        const auth = await api("/auth/v1/verify", null, {
-          type: activation === true ? "signup" : "recovery",
-          token_hash: token,
-        });
+      if (path === "/reset") {
+        if (
+          typeof password !== "string" ||
+          password.length < 12 ||
+          Buffer.byteLength(password) > 72
+        )
+          return reply(400, {
+            error: "Use pelo menos 12 caracteres e no máximo 72 bytes.",
+          });
+        const otp =
+          typeof code === "string" &&
+          /^[0-9]{6,10}$/.test(code) &&
+          typeof email === "string" &&
+          email.length <= 254 &&
+          email.includes("@") &&
+          !activation &&
+          !token;
+        const link =
+          code === undefined &&
+          typeof token === "string" &&
+          /^[a-zA-Z0-9_-]{32,256}$/.test(token);
+        if (!otp && !link)
+          return reply(400, { error: "Confira o código ou solicite outro." });
+        let auth;
+        try {
+          auth = await api(
+            "/auth/v1/verify",
+            null,
+            otp
+              ? { type: "recovery", email: email.trim(), token: code }
+              : {
+                  type: activation === true ? "signup" : "recovery",
+                  token_hash: token,
+                },
+          );
+        } catch (error) {
+          if (error.status === 429)
+            return reply(429, { error: "Aguarde antes de tentar novamente." });
+          if (!error.status || error.status >= 500)
+            return reply(503, {
+              error: "Serviço temporariamente indisponível.",
+            });
+          return reply(400, {
+            error: otp
+              ? "Código inválido ou expirado. Confira o código mais recente ou solicite outro."
+              : "Link inválido ou expirado.",
+          });
+        }
         if (!auth.user?.id || !auth.access_token) throw Error();
-        await api("/auth/v1/user", auth.access_token, { password }, "PUT");
+        try {
+          await api("/auth/v1/user", auth.access_token, { password }, "PUT");
+        } catch {
+          await api("/auth/v1/logout?scope=local", auth.access_token, {}).catch(
+            () => {},
+          );
+          return reply(400, {
+            error:
+              "Não foi possível atualizar a senha. Solicite outro código e escolha uma senha diferente.",
+          });
+        }
         if (runtime.store) await sessions.revoke(auth.user.id);
         else
           for (const [k, v] of sessions)
