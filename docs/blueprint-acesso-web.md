@@ -67,4 +67,6 @@ O comando `npm run build:preview` gera somente a função de homologação, as r
 
 CICOM_KEY, CICOM_GATE e CICOM_SEAL ficam restritas ao ambiente Preview. A função cifra sessões com AES-256-GCM, vinculando cada registro ao hash do cookie. A chave CICOM_SEAL contém 32 bytes aleatórios codificados em hexadecimal. Trocar essa chave invalida a leitura de sessões anteriores. A política da tabela exige o segredo do servidor. O login consulta o vínculo institucional a cada requisição protegida.
 
-**Projeto pausado.** A primeira implantação solicitada com target preview foi classificada pela Vercel como production. Mantenha o projeto pausado até remover a implantação de produção e revisar os destinos. Não vincule a branch principal à publicação automática. Antes de disponibilizar qualquer prévia, confirme o destino e a proteção contra acesso anônimo.
+**Homologação protegida.** A primeira implantação da API Vercel foi classificada como production. Ela permanece cadastrada com as três URLs bloqueadas por regras de firewall e sem segredos de produção. Mantenha esses bloqueios. Não adicione domínios nem vincule a branch principal à publicação automática.
+
+Para novos envios neste projeto já inicializado, omita o campo target e confirme que a resposta tem target nulo e estado READY. Acesse o endereço único da prévia com uma conta autorizada da equipe Vercel. Verifique o redirecionamento ao SSO para visitantes anônimos e a recusa HTTP 403 nos três endereços anteriores. Não crie links que dispensem a proteção.

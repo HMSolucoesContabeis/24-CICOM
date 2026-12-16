@@ -143,7 +143,7 @@ export function staging(
         await member(s, id);
         if (!runtime.store && sessions.get(id) !== s) throw Error();
       } catch {
-        await sessions.delete(id);
+        if (s) await sessions.delete(id);
         return res.writeHead(303, { Location: "/" }).end();
       }
       const nonce = randomBytes(20).toString("base64");
@@ -224,7 +224,7 @@ export function staging(
       )
         return reply(401, { error: denied });
       if (path === "/logout") {
-        await sessions.delete(id);
+        if (s) await sessions.delete(id);
         cookie("", 0);
         if (s?.token)
           await api("/auth/v1/logout?scope=local", s.token, {}).catch(() => {});
@@ -265,7 +265,7 @@ export function staging(
         typeof password === "string" &&
         password
       ) {
-        await sessions.delete(id);
+        if (s) await sessions.delete(id);
         const auth = await api("/auth/v1/token?grant_type=password", null, {
           email,
           password,
@@ -330,7 +330,8 @@ export function staging(
       }
       throw Error();
     } catch {
-      if (path === "/session" || path === "/fleet") await sessions.delete(id);
+      if (id !== digest("") && (path === "/session" || path === "/fleet"))
+        await sessions.delete(id);
       return reply(401, { error: denied });
     }
   });
