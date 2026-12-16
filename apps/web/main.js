@@ -268,7 +268,7 @@ function render() {
               PRIVATE
                 ? SHEETS
                   ? "Planilha vinculada"
-                  : "Fictícios · Temporários"
+                  : "Fictícios · Supabase"
                 : DEMO
                   ? "Somente neste navegador"
                   : "Institucional",

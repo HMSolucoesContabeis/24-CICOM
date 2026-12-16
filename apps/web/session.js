@@ -15,15 +15,26 @@ async function send(path, body) {
     redirect: "error",
     cache: "no-store",
   });
-  if ([401, 403, 409].includes(r.status)) leave();
+  if (r.status === 409)
+    throw Error(
+      "A frota foi atualizada. Recarregue a página antes de tentar novamente.",
+    );
+  if ([401, 403].includes(r.status)) leave();
   if (!r.ok)
     throw Error(
       "Não foi possível concluir. Atualize o painel e confira os dados.",
     );
   return r.json();
 }
-export function fleet(command) {
-  return send("/fleet", { command, interaction: !!command });
+let revision;
+export async function fleet(command) {
+  const result = await send("/fleet", {
+    command,
+    revision,
+    interaction: !!command,
+  });
+  revision = result.revision;
+  return result;
 }
 export function watch() {
   const channel = new BroadcastChannel("cicom-access");

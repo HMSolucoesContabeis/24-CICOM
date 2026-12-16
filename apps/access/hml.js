@@ -1,5 +1,4 @@
-import { seed } from "../web/demo.js";
-import { change } from "../../packages/core/index.js";
+import { fleetRequest } from "./fleet.js";
 import { project } from "../sheets/panel.js";
 import { readSource, serviceClient } from "../sheets/source.js";
 import { createServer } from "node:http";
@@ -10,11 +9,17 @@ import { pathToFileURL } from "node:url";
 const base = "https://glgmgcmswpgjhochcnmc.supabase.co";
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 const denied = "Acesso não confirmado. Confira seus dados ou recupere a senha.";
-export function staging(key, request = fetch, readSheet = null) {
+export function staging(
+  key,
+  request = fetch,
+  readSheet = null,
+  gate = process.env.CICOM_GATE,
+) {
   if (!key?.startsWith("sb_publishable_"))
     throw Error("Configure a chave publicável de homologação");
   const sessions = new Map();
-  let db = readSheet ? null : seed();
+  if (!readSheet && !/^[a-f0-9]{64}$/.test(gate))
+    throw Error("Configure CICOM_GATE no servidor");
   const panel = readFileSync(
     "dist/" + (readSheet ? "panel-sheets" : "panel") + "/index.html",
     "utf8",
@@ -29,12 +34,15 @@ export function staging(key, request = fetch, readSheet = null) {
       signal: AbortSignal.timeout(8000),
       headers: {
         apikey: key,
+        ...(path.startsWith("/rest/v1/cicom_fleet_hml")
+          ? { "x-cicom-gate": gate, Prefer: "return=representation" }
+          : {}),
         "Content-Type": "application/json",
         ...(token ? { Authorization: "Bearer " + token } : {}),
       },
       body: JSON.stringify(body),
     });
-    if (!r.ok) throw Error();
+    if (!r.ok) throw Object.assign(Error(), { status: r.status });
     return r.status === 204 ? null : r.json();
   }
   function credentials(auth, uid) {
@@ -187,8 +195,15 @@ export function staging(key, request = fetch, readSheet = null) {
         if (raw.length > (path === "/fleet" ? 8192 : 2048))
           return reply(413, { error: denied });
       }
-      const { email, password, token, interaction, version, command } =
-        JSON.parse(raw);
+      const {
+        email,
+        password,
+        token,
+        interaction,
+        version,
+        command,
+        revision,
+      } = JSON.parse(raw);
       const s = sessions.get(id);
       if (
         (version !== undefined || path === "/fleet") &&
@@ -273,18 +288,17 @@ export function staging(key, request = fetch, readSheet = null) {
           snapshot.user.name = s.name;
           return reply(200, snapshot);
         }
-        const user = { name: s.name, role: "Frota" };
-        if (command) {
-          const draft = structuredClone(db);
-          try {
-            change(draft, command, user);
-          } catch {
-            return reply(422, { error: "Alteração inválida" });
-          }
-          db = draft;
-          s.idle = Date.now() + 900000;
+        let result;
+        try {
+          result = await fleetRequest(api, s, command, revision);
+        } catch (error) {
+          if ([401, 403].includes(error.status)) throw error;
+          return reply(503, { error: "Frota indisponível" });
         }
-        return reply(200, { user, data: db });
+        if (sessions.get(id) !== s) throw Error();
+        if (result.status) return reply(result.status, { error: result.error });
+        if (command) s.idle = Date.now() + 900000;
+        return reply(200, result);
       }
       if (path === "/session" && s) {
         await member(s);

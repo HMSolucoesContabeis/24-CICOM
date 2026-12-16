@@ -8,37 +8,56 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   let active = false,
     changed = false,
     sent = false;
-  const server = staging("sb_publishable_mock", async (url, opts) => {
-    const ok = (data) => Response.json(data);
-    if (url.includes("/token?grant_type=password"))
-      return ok({
-        user: { id: "test", email_confirmed_at: "yes" },
-        access_token: "verified",
-        expires_in: 3600,
-        refresh_token: "private",
-      });
-    if (url.endsWith("/recover")) {
-      sent = true;
-      return ok({});
-    }
-    if (url.endsWith("/verify") && JSON.parse(opts.body).type === "recovery")
-      return ok({ user: { id: "test" }, access_token: "reset" });
-    if (
-      url.endsWith("/user") &&
-      opts.method === "PUT" &&
-      opts.headers.Authorization === "Bearer reset"
-    ) {
-      changed = true;
-      return ok({});
-    }
-    if (url.includes("/logout")) return new Response(null, { status: 204 });
-    if (
-      url.includes("/rest/") &&
-      opts.headers.Authorization === "Bearer verified"
-    )
-      return ok(active ? [{ user_id: "test", unit: "24-CICOM" }] : []);
-    throw Error();
-  }).listen(0, "127.0.0.1");
+  let stored;
+  const server = staging(
+    "sb_publishable_mock",
+    async (url, opts) => {
+      const ok = (data) => Response.json(data);
+      if (url.includes("/rest/v1/cicom_fleet_hml")) {
+        if (opts.headers["x-cicom-gate"] !== "a".repeat(64)) throw Error();
+        if (opts.method === "POST")
+          stored = { payload: JSON.parse(opts.body).payload, revision: 1 };
+        if (opts.method === "PATCH") {
+          if (!url.endsWith("revision=eq." + stored.revision)) return ok([]);
+          stored = {
+            payload: JSON.parse(opts.body).payload,
+            revision: stored.revision + 1,
+          };
+        }
+        return ok(stored ? [stored] : []);
+      }
+      if (url.includes("/token?grant_type=password"))
+        return ok({
+          user: { id: "test", email_confirmed_at: "yes" },
+          access_token: "verified",
+          expires_in: 3600,
+          refresh_token: "private",
+        });
+      if (url.endsWith("/recover")) {
+        sent = true;
+        return ok({});
+      }
+      if (url.endsWith("/verify") && JSON.parse(opts.body).type === "recovery")
+        return ok({ user: { id: "test" }, access_token: "reset" });
+      if (
+        url.endsWith("/user") &&
+        opts.method === "PUT" &&
+        opts.headers.Authorization === "Bearer reset"
+      ) {
+        changed = true;
+        return ok({});
+      }
+      if (url.includes("/logout")) return new Response(null, { status: 204 });
+      if (
+        url.includes("/rest/") &&
+        opts.headers.Authorization === "Bearer verified"
+      )
+        return ok(active ? [{ user_id: "test", unit: "24-CICOM" }] : []);
+      throw Error();
+    },
+    null,
+    "a".repeat(64),
+  ).listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const browser = await chromium.launch({
@@ -79,6 +98,7 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
     .getAttribute("content");
   assert.equal((await post({ version: "invalid" })).status(), 401);
   const updated = await post({
+    revision: 1,
     version,
     command: {
       action: "vehicle",
@@ -88,6 +108,13 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
     },
   });
   assert.equal(updated.status(), 200);
+  assert.equal((await updated.json()).revision, 2);
+  assert.equal(
+    (
+      await post({ version, revision: 1, command: { action: "vehicle" } })
+    ).status(),
+    409,
+  );
   await page.reload();
   await page.waitForSelector("#profile");
   await page.click('nav [data-go="1"]');

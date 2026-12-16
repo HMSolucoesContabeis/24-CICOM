@@ -6,11 +6,11 @@ O P4 e os responsáveis pela frota usam contas individuais com e-mail e senha. T
 
 ## 2. Homologação
 
-Execute `npm run access:hml` em Chromium em http://localhost:3101 com `CICOM_KEY` em `.env.hml` contendo a chave publicável do projeto de homologação. A aplicação atende apenas na interface local. Após a entrada, o navegador abre `/painel`. O servidor valida a sessão e o vínculo a cada consulta e alteração em `/fleet`. Os responsáveis têm as mesmas permissões de frota. Use o menu do usuário para sair em todas as abas deste navegador.
+Execute `npm run access:hml` em Chromium em http://localhost:3101 com `CICOM_KEY` (chave publicável do Supabase) e `CICOM_GATE` (segredo exclusivo do servidor) em `.env.hml`. A aplicação atende apenas na interface local. Após a entrada, o navegador abre `/painel`. O servidor valida a sessão e o vínculo a cada consulta e alteração em `/fleet`. Os responsáveis têm as mesmas permissões de frota. Use o menu do usuário para sair em todas as abas deste navegador.
 
 ### Fontes de dados
 
-- `npm run access:hml` usa viaturas e checklists fictícios. As alterações são compartilhadas em memória até o servidor reiniciar. Não insira dados reais.
+- `npm run access:hml` usa viaturas e checklists fictícios. A primeira consulta autorizada cria uma base fictícia compartilhada no Supabase. As alterações persistem após reiniciar o servidor. Não insira dados reais.
 - `npm run access:sheets` exige também `.env.sheets` com `SHEETS_URL`, `SHEETS_ACCOUNT` e credenciais Google disponíveis para assumir a conta de serviço, conforme [consulta local](../apps/sheets/README.md). Use somente uma fonte autorizada para homologação. O servidor lê a aba em modo restrito, oculta condutor e respostas originais e rejeita alterações. A visão geral atualiza a cada cinco minutos quando visível. Se a leitura falhar, nenhum dado fictício substitui a planilha.
 - Para simular o fluxo sem Supabase, use `npm run access` com os dados fictícios do terminal.
 
@@ -51,5 +51,14 @@ Manter cópias criptografadas, testar restauração em ambiente isolado e reconc
 
 - Confirmar bloqueio do cadastro no provedor e testar recuperação e renovação de sessão com conta sintética.
 - Validar em HTTPS privado, substituir sessões locais por armazenamento protegido compartilhado e limitar tentativas por conta e origem.
-- Antes de habilitar gravações operacionais, implementar persistência da frota com RLS, controle de concorrência e auditoria por responsável. A planilha deve permanecer somente para leitura.
+- Antes de habilitar gravações operacionais, validar o modelo com o volume esperado, backups e recuperação de dados. A planilha deve permanecer somente para leitura.
 - Não publicar em produção nem importar dados reais sem autorização institucional.
+
+
+## 8. Persistência e prévia privada
+
+A versão de teste grava a frota fictícia como um documento JSON por unidade em cicom_fleet_hml. Uma gravação exige a revisão consultada. Em caso de conflito, o servidor devolve HTTP 409 e o usuário deve recarregar o painel antes de decidir se a alteração continua necessária. O gatilho do banco registra revisão, UUID da conta, horário e hash do documento em cicom_private.fleet_events na mesma transação.
+
+Além da sessão por senha e do vínculo ativo, a política exige um segredo do servidor gerado com 32 bytes aleatórios em hexadecimal. O banco mantém somente o SHA-256 do texto UTF-8 em cicom_private.gateway. A migração fecha o acesso por padrão. Em um ambiente novo, provisionar o hash por canal restrito e instalar o segredo correspondente somente no backend. A rotação exige atualizar ambos. Não incluir o segredo em logs, frontend ou Git. O teste SQL fleet.sql usa rollback e pressupõe uma base de homologação sem frota inicializada.
+
+O projeto 24-cicom-homologacao da Vercel tem proteção de prévias. Não conectar a branch principal a uma publicação automática. Antes da primeira prévia, adaptar o servidor local para HTTPS com origem permitida, armazenar sessões de forma compartilhada e criptografada e configurar os segredos somente no ambiente Preview. A pasta dist contém outras versões do sistema e nunca deve ser exposta inteira.
