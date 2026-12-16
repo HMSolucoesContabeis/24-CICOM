@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { randomBytes, randomInt, createHash } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,7 +16,6 @@ export function localServer(report) {
   const initial = random().slice(0, 16);
   let password = hash(initial),
     reset,
-    challenge,
     attempts = 0,
     windowEnd = 0;
   report({ email, password: initial });
@@ -88,40 +87,6 @@ export function localServer(report) {
           return fail(
             "Não foi possível entrar. Confira seus dados ou recupere a senha.",
           );
-        const id = random(),
-          code = String(randomInt(100000, 1000000));
-        challenge = {
-          id: hash(id),
-          code: hash(code),
-          until: Date.now() + 120000,
-          tries: 0,
-        };
-        report({ code });
-        res.setHeader(
-          "Set-Cookie",
-          "test=" + id + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=120",
-        );
-        return next("verify");
-      }
-      case "/verify": {
-        const cookie = req.headers.cookie?.match(
-          /(?:^|; )test=([a-f0-9]{64})(?:;|$)/,
-        )?.[1];
-        if (
-          !challenge ||
-          challenge.until <= Date.now() ||
-          hash(cookie || "") !== challenge.id ||
-          ++challenge.tries > 5 ||
-          hash(data.code || "") !== challenge.code
-        )
-          return fail(
-            "Código inválido ou expirado. Volte ao login para tentar novamente.",
-          );
-        challenge = null;
-        res.setHeader(
-          "Set-Cookie",
-          "test=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
-        );
         return next("active");
       }
       case "/recover":
@@ -145,10 +110,9 @@ export function localServer(report) {
         )
           return fail("Use de 12 a 128 caracteres.");
         password = hash(data.password);
-        reset = challenge = null;
+        reset = null;
         return next("changed");
       case "/logout":
-        challenge = null;
         return next("login");
       default:
         return send(404, {});

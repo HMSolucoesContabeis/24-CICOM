@@ -4,55 +4,39 @@ import { once } from "node:events";
 import { staging } from "../apps/access/hml.js";
 import { chromium } from "playwright";
 import { existsSync } from "node:fs";
-test("Homologação exige MFA e revê o vínculo do servidor", async (t) => {
+test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t) => {
   let active = false,
-    used = false,
-    saved = false;
+    changed = false,
+    sent = false;
   const server = staging("sb_publishable_mock", async (url, opts) => {
     const ok = (data) => Response.json(data);
-    if (url.endsWith("/auth/v1/verify")) {
-      if (used || JSON.parse(opts.body).type !== "invite")
-        return new Response(null, { status: 403 });
-      used = true;
+    if (url.includes("/token?grant_type=password"))
       return ok({
-        access_token: "pending",
-        user: { id: "test", invited_at: "yes", email_confirmed_at: "yes" },
+        user: { id: "test", email_confirmed_at: "yes" },
+        access_token: "verified",
+        expires_in: 3600,
+        refresh_token: "private",
       });
-    }
-    if (url.endsWith("/user") && opts.method === "PUT") {
-      saved = true;
+    if (url.endsWith("/recover")) {
+      sent = true;
       return ok({});
     }
-    if (saved && url.endsWith("/factors"))
-      return ok({
-        id: "y",
-        totp: {
-          secret: "TESTSECRET",
-          qr_code:
-            '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"></svg>',
-        },
-      });
-    if (url.includes("/token?"))
-      return ok({
-        access_token: "pending",
-        user: {
-          id: "test",
-          email_confirmed_at: "yes",
-          factors: [{ factor_type: "totp", status: "verified", id: "x" }],
-        },
-      });
-    if (url.endsWith("/challenge")) return ok({ id: "c" });
-    if (url.endsWith("/verify"))
-      return ok({ access_token: "verified", expires_in: 3600 });
+    if (url.endsWith("/verify") && JSON.parse(opts.body).type === "recovery")
+      return ok({ user: { id: "test" }, access_token: "reset" });
+    if (
+      url.endsWith("/user") &&
+      opts.method === "PUT" &&
+      opts.headers.Authorization === "Bearer reset"
+    ) {
+      changed = true;
+      return ok({});
+    }
+    if (url.includes("/logout")) return new Response(null, { status: 204 });
     if (
       url.includes("/rest/") &&
       opts.headers.Authorization === "Bearer verified"
     )
-      return ok(
-        active
-          ? [{ user_id: "test", unit: "24-CICOM", profile: "consulta" }]
-          : [],
-      );
+      return ok(active ? [{ user_id: "test", unit: "24-CICOM" }] : []);
     throw Error();
   }).listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -67,50 +51,34 @@ test("Homologação exige MFA e revê o vínculo do servidor", async (t) => {
   page.setDefaultTimeout(4000);
   const origin = "http://localhost:" + server.address().port;
   await page.goto(origin);
-  assert.equal(await page.locator(".link").count(), 0);
+
   async function login() {
     await page.fill("#email", "teste@example.invalid");
     await page.fill("#password", "password-fake");
     await page.click(".primary");
-    await page.fill("#code", "123456");
-    await page.click(".primary");
   }
   await login();
   await page.getByText(/Acesso não confirmado/).waitFor();
-  await page.click(".link");
   active = true;
   await login();
-  await page.getByText(/Perfil de consulta/).waitFor();
+  await page.getByText("Acesso confirmado").waitFor();
   const [cookie] = await page.context().cookies();
   assert(cookie.secure && cookie.httpOnly && cookie.value !== "verified");
+  await page.reload();
+  await page.getByText("Acesso confirmado").waitFor();
   active = false;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.waitForSelector("#email");
-
-  active = true;
-  const invite = origin + "/#invite=" + "a".repeat(48);
-  async function activate() {
-    await page.goto(invite);
-    await page.reload();
-    assert.equal(page.url(), origin + "/");
-    await page.fill("#password", "test-password-123");
-    await page.click(".primary");
-  }
-  await activate();
-  await page.waitForSelector(".setup img");
-  assert(
-    await page.locator(".setup img").evaluate(async (img) => {
-      await img.decode();
-      return img.naturalWidth > 0;
-    }),
-  );
-  assert.equal(await page.textContent(".setup code"), "TESTSECRET");
-  await page.fill("#code", "123456");
+  await page.click(".link");
+  await page.fill("#email", "teste@example.invalid");
   await page.click(".primary");
-  await page.getByText(/Perfil de consulta/).waitFor();
-  assert(!(await page.content()).includes("TESTSECRET"));
+  await page.getByText("Confira seu e-mail").waitFor();
+  assert(sent);
+  await page.goto(origin + "/#recovery=" + "a".repeat(48));
+  await page.reload();
+  await page.fill("#password", "password-new-123");
+  assert.equal(page.url(), origin + "/");
   await page.click(".primary");
-  await page.waitForSelector("#email");
-  await activate();
-  await page.getByText(/Acesso não confirmado/).waitFor();
+  await page.getByText("Senha atualizada").waitFor();
+  assert(changed);
 });

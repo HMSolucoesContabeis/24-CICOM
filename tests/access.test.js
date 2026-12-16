@@ -30,10 +30,10 @@ test("Acesso fictício, recuperação e revogação", async (t) => {
     await page.fill("#email", fixture.email);
     await page.fill("#password", password);
     await click("Entrar");
-    await page.waitForSelector("#code");
+    await page.getByText("Acesso confirmado").waitFor();
   };
   await login(fixture.password);
-  const old = fixture.code;
+  await click("Sair");
   const post = async (path, data, source = origin) =>
     page.request.post(origin + "/" + path, {
       headers: { Origin: source },
@@ -62,17 +62,13 @@ test("Acesso fictício, recuperação e revogação", async (t) => {
     (await post("reset", { token, password: fixture.password })).status(),
     400,
   );
-  assert.equal((await post("verify", { code: old })).status(), 400);
   assert.equal(
     (
       await post("login", { email: fixture.email, password: fixture.password })
     ).status(),
     400,
   );
-  await click("Voltar ao login");
   await login("ficticia-nova-123");
-  await page.fill("#code", fixture.code);
-  await click("Confirmar");
   await click("Sair");
   await page.waitForSelector("#email");
 });

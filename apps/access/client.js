@@ -2,10 +2,10 @@ const form = document.querySelector("form");
 const email =
   '<label for="email">E-mail</label><input required id="email" type="email" autocomplete="username" maxlength="254">';
 const password = (fresh = false) =>
-  `<label for="password">${fresh ? "Nova senha" : "Senha"}</label><div class="field"><input required id="password" type="password" autocomplete="${fresh ? "new" : "current"}-password" minlength="12" maxlength="128"><button class="eye" type="button" aria-label="Mostrar senha" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>`;
+  `<label for="password">${fresh ? "Nova senha" : "Senha"}</label><div class="field"><input required id="password" type="password" autocomplete="${fresh ? "new" : "current"}-password" minlength="${fresh ? 12 : 1}" maxlength="128"><button class="eye" type="button" aria-label="Mostrar senha" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>`;
 const screens = {
   login: [
-    "Acessar o painel",
+    "Monitoramento da frota",
     email + password(),
     "Entrar",
     "Esqueci minha senha",
@@ -32,12 +32,6 @@ const screens = {
     "<p>Entre novamente com a nova senha.</p>",
     "Voltar ao login",
   ],
-  verify: [
-    "Verificação em duas etapas",
-    '<label for="code">Código de teste de 6 dígitos</label><input id="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">',
-    "Confirmar",
-    "Voltar ao login",
-  ],
   active: [
     "Acesso confirmado",
     "<p>Identidade fictícia verificada. Os dados da frota permanecem desconectados.</p>",
@@ -46,34 +40,29 @@ const screens = {
 };
 const hml = document.documentElement.dataset.hml === "true";
 if (hml) {
-  screens.login.pop();
-  screens.invite = [
-    "Ativar minha conta",
-    "<p>Crie uma senha com pelo menos 12 caracteres.</p>" + password(true),
-    "Configurar autenticador",
-    "Voltar ao login",
-  ];
-
-  screens.verify[1] = screens.verify[1].replace("de teste", "do autenticador");
+  screens.sent[1] =
+    "<p>Se houver uma conta habilitada, você receberá as instruções por e-mail.</p>";
   screens.active[1] =
-    "<p>Sessão verificada. A frota permanece desconectada.</p>";
+    "<p>Sessão iniciada. A frota permanece desconectada em homologação.</p>";
 }
 let token = hml
-  ? new URLSearchParams(location.hash.slice(1)).get("invite") || ""
+  ? new URLSearchParams(location.hash.slice(1)).get("recovery") || ""
   : location.hash.slice(1);
+let interaction = false;
+for (const event of ["pointerdown", "keydown", "wheel"])
+  window.addEventListener(event, () => {
+    if (timer) interaction = true;
+  });
 let timer;
 async function check() {
   try {
     const r = await fetch("/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: "{}",
+      body: JSON.stringify({ interaction }),
     });
     if (!r.ok) throw Error();
-    const { profile } = await r.json();
-    if (timer)
-      form.querySelector("p").textContent =
-        "Perfil de " + profile + " · Homologação";
+    interaction = false;
   } catch {
     if (timer) show("login");
   }
@@ -83,7 +72,7 @@ window.addEventListener("focus", () => {
 });
 
 history.replaceState(null, "", "/");
-function show(step, setup) {
+function show(step) {
   clearInterval(timer);
   timer = null;
   if (hml && step === "active") {
@@ -92,16 +81,6 @@ function show(step, setup) {
   }
   const [title, fields, action, link] = screens[step];
   form.innerHTML = `<h1 tabindex="-1">${title}</h1>${fields}<p role="alert"></p><button class="primary">${action}</button>${link ? '<button type="button" class="link">' + link + "</button>" : ""}`;
-  if (step === "verify" && setup) {
-    const info = document.createElement("section");
-    info.className = "setup";
-    info.innerHTML =
-      '<p>Leia o QR Code com seu aplicativo autenticador e digite o código gerado.</p><img alt="QR Code para configurar o autenticador"><details><summary>Usar chave manual</summary><code></code></details>';
-    info.querySelector("img").src = setup.qr;
-    info.querySelector("code").textContent = setup.secret;
-    form.querySelector("h1").textContent = "Configurar autenticador";
-    form.querySelector("h1").after(info);
-  }
   form.querySelector("h1").focus();
   const eye = form.querySelector(".eye");
   if (eye)
@@ -139,7 +118,7 @@ function show(step, setup) {
       const data = await response.json();
       if (response.ok) {
         token = "";
-        show(data.step, data.setup);
+        show(data.step);
       } else form.querySelector("[role=alert]").textContent = data.error;
     } catch {
       form.querySelector("[role=alert]").textContent =
@@ -151,4 +130,15 @@ function show(step, setup) {
     }
   };
 }
-show(token ? (hml ? "invite" : "reset") : "login");
+show(token ? "reset" : "login");
+if (hml && !token)
+  fetch("/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  })
+    .then((r) => {
+      if (r.ok && form.querySelector("#email") && !form.ariaBusy)
+        show("active");
+    })
+    .catch(() => {});
