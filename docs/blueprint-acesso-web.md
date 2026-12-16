@@ -16,7 +16,7 @@ Execute `npm run access:hml` em Chromium em http://localhost:3101 com `CICOM_KEY
 
 ## 3. Ativação única
 
-No Supabase Auth, desative **Allow new users to sign up** antes do piloto. Crie uma conta individual confirmada para cada responsável com identidade verificada. Não envie senhas pelo chat ou pelo repositório. No editor SQL restrito, use o UUID conferido para liberar o acesso uma vez. Passe false para suspendê-lo.
+Em homologação privada, habilite **Allow new users to sign up** e mantenha **Confirm email** ativo. Em URL Configuration, configure a raiz HTTPS da prévia como Site URL e adicione a raiz e a URL exata com `?signup=1` a Redirect URLs. Atualize esses endereços a cada troca de prévia. O botão Criar conta registra somente a identidade. A confirmação não abre sessão no aplicativo. O P4 deve verificar a identidade e o e-mail confirmado antes de autorizar o vínculo. Não envie senhas pelo chat ou pelo repositório. No editor SQL restrito, use o UUID conferido para liberar o acesso uma vez. Passe false para suspendê-lo.
 
 ```sql
 select cicom_private.set_access('<uuid>'::uuid, true);
@@ -51,7 +51,7 @@ Manter cópias criptografadas, testar restauração em ambiente isolado e reconc
 
 ## 7. Antes do piloto
 
-- Confirmar bloqueio do cadastro no provedor e testar recuperação e renovação de sessão com conta sintética.
+- Confirmar bloqueio do painel para cadastros sem vínculo e testar recuperação e renovação de sessão com conta sintética.
 - Validar em HTTPS privado, substituir sessões locais por armazenamento protegido compartilhado e limitar tentativas por conta e origem.
 - Antes de habilitar gravações operacionais, validar o modelo com o volume esperado, backups e recuperação de dados. A planilha deve permanecer somente para leitura.
 - Não publicar em produção nem importar dados reais sem autorização institucional.

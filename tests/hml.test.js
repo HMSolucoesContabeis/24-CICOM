@@ -9,6 +9,7 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   let active = false,
     changed = false,
     sent = false;
+  let signup;
   let challenge,
     redirect,
     verifiedType,
@@ -38,6 +39,13 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
           expires_in: 3600,
           refresh_token: "private",
         });
+      if (new URL(url).pathname === "/auth/v1/signup") {
+        signup = {
+          destination: new URL(url).searchParams.get("redirect_to"),
+          ...JSON.parse(opts.body),
+        };
+        return ok({ id: "synthetic" });
+      }
       if (new URL(url).pathname === "/auth/v1/recover") {
         redirect = new URL(url).searchParams.get("redirect_to");
         const payload = JSON.parse(opts.body);
@@ -115,6 +123,24 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   assert.equal((await post({})).status(), 401);
   page.on("pageerror", (e) => assert.fail(e.message));
 
+  await page.click(".register");
+  await page.fill("#email", "teste@example.invalid");
+  await page.fill("#password", "password-fake");
+  await page.fill("#confirm", "wrong");
+  await page.click(".primary");
+  await page.getByText("As senhas não coincidem.").waitFor();
+  assert.equal(signup, undefined);
+  await page.fill("#confirm", "password-fake");
+  await page.click(".primary");
+  await page.getByText("Confira seu e-mail", { exact: true }).waitFor();
+  assert.equal(signup.destination, origin + "/?signup=1");
+  assert.equal(signup.code_challenge_method, "s256");
+  assert.equal(signup.confirm, undefined);
+  await page.goto(origin + "/?signup=1&code=synthetic");
+  await page.getByText("Confirmação recebida").waitFor();
+  assert.equal(page.url(), origin + "/");
+  assert.equal((await post({})).status(), 401);
+  await page.click(".primary");
   async function login() {
     await page.fill("#email", "teste@example.invalid");
     await page.fill("#password", "password-fake");

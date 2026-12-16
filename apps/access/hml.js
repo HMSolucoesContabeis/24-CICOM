@@ -175,7 +175,10 @@ export function staging(
       count = 0;
       until = now + 60000;
     }
-    if (["/recover", "/reset", "/login"].includes(path) && ++count > 30)
+    if (
+      ["/register", "/recover", "/reset", "/login"].includes(path) &&
+      ++count > 30
+    )
       return reply(429, { error: "Aguarde um minuto." });
     const cookie = (value, ttl) =>
       res.setHeader(
@@ -232,6 +235,45 @@ export function staging(
         if (s?.token)
           await api("/auth/v1/logout?scope=local", s.token, {}).catch(() => {});
         return reply(200, { step: "login" });
+      }
+      if (path === "/register") {
+        if (
+          typeof email !== "string" ||
+          email.length > 254 ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+          typeof password !== "string" ||
+          password.length < 12 ||
+          Buffer.byteLength(password) > 72
+        )
+          return reply(400, {
+            error:
+              "Confira o e-mail e use uma senha de pelo menos 12 caracteres.",
+          });
+        const destination =
+          (runtime.host ? "https://" : "http://") + host + "/?signup=1";
+        try {
+          // Confirmation only. Discard the PKCE verifier so signup cannot create an app session.
+          await api(
+            "/auth/v1/signup?redirect_to=" + encodeURIComponent(destination),
+            null,
+            {
+              email: email.trim(),
+              password,
+              code_challenge: createHash("sha256")
+                .update(randomBytes(48).toString("base64url"))
+                .digest("base64url"),
+              code_challenge_method: "s256",
+            },
+          );
+        } catch (error) {
+          if (error.status === 429)
+            return reply(429, { error: "Aguarde antes de tentar novamente." });
+          return reply(400, {
+            error:
+              "Não foi possível concluir o cadastro. Confira os dados ou tente novamente mais tarde.",
+          });
+        }
+        return reply(200, { step: "registered" });
       }
       if (
         path === "/recover" &&

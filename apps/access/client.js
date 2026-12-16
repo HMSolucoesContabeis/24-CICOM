@@ -40,6 +40,25 @@ const screens = {
 };
 const hml = document.documentElement.dataset.hml === "true";
 if (hml) {
+  screens.register = [
+    "Criar conta",
+    "<p>Use uma senha exclusiva de pelo menos 12 caracteres. O acesso à frota depende da liberação do P4.</p>" +
+      email +
+      password(true) +
+      '<label for="confirm">Confirmar senha</label><input id="confirm" required type="password" autocomplete="new-password" maxlength="128">',
+    "Criar conta",
+    "Voltar ao login",
+  ];
+  screens.registered = [
+    "Confira seu e-mail",
+    "<p>Se o cadastro for novo, abra o link de confirmação enviado ao seu e-mail. Depois, solicite a liberação ao P4.</p><p>Já tem conta? Entre ou recupere sua senha.</p>",
+    "Voltar ao login",
+  ];
+  screens.confirmation = [
+    "Confirmação recebida",
+    "<p>Se o P4 já liberou seu acesso, entre com a senha criada no cadastro.</p>",
+    "Voltar ao login",
+  ];
   screens.recover[2] = "Enviar link de recuperação";
   screens.sent = [
     "Confira seu e-mail",
@@ -66,6 +85,9 @@ let token = hml
     ) || ""
   : location.hash.slice(1);
 let authCode = hml ? new URLSearchParams(location.search).get("code") : "";
+const signup =
+  hml && new URLSearchParams(location.search).get("signup") === "1" && authCode;
+if (signup) authCode = "";
 const failed =
   hml &&
   (new URLSearchParams(location.search).has("error") ||
@@ -78,6 +100,14 @@ function show(step) {
   }
   const [title, fields, action, link] = screens[step];
   form.innerHTML = `<h1 tabindex="-1">${title}</h1>${fields}<p role="alert"></p><button class="primary">${action}</button>${link ? '<button type="button" class="link">' + link + "</button>" : ""}`;
+  if (hml && step === "login") {
+    const create = document.createElement("button");
+    create.type = "button";
+    create.className = "register";
+    create.textContent = "Criar conta";
+    create.onclick = () => show("register");
+    form.querySelector(".primary").after(create);
+  }
   form.querySelector("h1").focus();
   if (step === "recover" && recoveryEmail)
     form.querySelector("#email").value = recoveryEmail;
@@ -108,7 +138,21 @@ function show(step) {
     };
   form.onsubmit = async (event) => {
     event.preventDefault();
-    if ((!hml && step === "sent") || step === "changed") return show("login");
+    if (
+      (!hml && step === "sent") ||
+      ["changed", "registered", "confirmation"].includes(step)
+    )
+      return show("login");
+    if (
+      step === "register" &&
+      form.querySelector("#password").value !==
+        form.querySelector("#confirm").value
+    ) {
+      form.querySelector("[role=alert]").textContent =
+        "As senhas não coincidem.";
+      form.querySelector("#confirm").focus();
+      return;
+    }
     if (form.ariaBusy === "true") return;
     form.ariaBusy = "true";
     const buttons = form.querySelectorAll("button");
@@ -118,10 +162,11 @@ function show(step) {
     const body = Object.fromEntries(
       [...form.querySelectorAll("input")].map((i) => [i.id, i.value]),
     );
+    delete body.confirm;
     if (hml && step === "sent") body.email = recoveryEmail;
     if (hml && step === "recover") recoveryEmail = body.email.trim();
     if (
-      (step === "sent" || step === "reset") &&
+      ["sent", "reset", "register"].includes(step) &&
       new TextEncoder().encode(body.password).length > 72
     ) {
       form.querySelector("[role=alert]").textContent =
@@ -166,7 +211,15 @@ function show(step) {
     }
   };
 }
-show(failed ? "recover" : token || authCode ? "reset" : "login");
+show(
+  failed
+    ? "recover"
+    : signup
+      ? "confirmation"
+      : token || authCode
+        ? "reset"
+        : "login",
+);
 if (failed)
   form.querySelector("[role=alert]").textContent =
     "Link inválido ou expirado. Solicite um novo link.";

@@ -54,6 +54,7 @@ write("vercel.json", {
     "client.js",
     "style.css",
     "session",
+    "register",
     "recover",
     "reset",
     "logout",
