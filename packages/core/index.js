@@ -12,6 +12,20 @@ export const states = [
 export const fleet = ["Em operação", "Em manutenção", "Indisponível"];
 export const taskStates = ["Aberta", "Em andamento", "Resolvida"];
 export function allowed(role, action, status) {
+  if (role === "Frota")
+    return (
+      [
+        "vehicle",
+        "editVehicle",
+        "review",
+        "reopen",
+        "update",
+        "moveTask",
+        "read",
+      ].includes(action) &&
+      (action !== "moveTask" || taskStates.includes(status)) &&
+      (action !== "update" || states.includes(status))
+    );
   if (action === "createTask") return roles.slice(0, 2).includes(role);
   if (action === "moveTask")
     return (

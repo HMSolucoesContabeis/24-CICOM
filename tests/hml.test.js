@@ -50,7 +50,16 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   const page = await browser.newPage();
   page.setDefaultTimeout(4000);
   const origin = "http://localhost:" + server.address().port;
-  await page.goto(origin);
+  await page.goto(origin + "/painel");
+  await page.waitForSelector("#email");
+  assert.equal(page.url(), origin + "/");
+  const post = (body) =>
+    page.request.post(origin + "/fleet", {
+      headers: { Origin: origin },
+      data: body,
+    });
+  assert.equal((await post({})).status(), 401);
+  page.on("pageerror", (e) => assert.fail(e.message));
 
   async function login() {
     await page.fill("#email", "teste@example.invalid");
@@ -61,11 +70,35 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   await page.getByText(/Acesso não confirmado/).waitFor();
   active = true;
   await login();
-  await page.getByText("Acesso confirmado").waitFor();
+  await page.waitForSelector("#profile");
   const [cookie] = await page.context().cookies();
   assert(cookie.secure && cookie.httpOnly && cookie.value !== "verified");
+  assert.equal(page.url(), origin + "/painel");
+  const version = await page
+    .locator("meta[name=session]")
+    .getAttribute("content");
+  assert.equal((await post({ version: "invalid" })).status(), 401);
+  const updated = await post({
+    version,
+    command: {
+      action: "vehicle",
+      prefix: "HML-TEST",
+      model: "Teste",
+      notes: "",
+    },
+  });
+  assert.equal(updated.status(), 200);
   await page.reload();
-  await page.getByText("Acesso confirmado").waitFor();
+  await page.waitForSelector("#profile");
+  await page.click('nav [data-go="1"]');
+  await page.locator("td").filter({ hasText: "HML-TEST" }).first().waitFor();
+  await page.click("#profile");
+  await page.click("#logout");
+  await page.waitForSelector("#email");
+  assert.equal((await post({ version })).status(), 401);
+  await login();
+  await page.waitForSelector("#profile");
+  assert.equal((await post({ version })).status(), 401);
   active = false;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.waitForSelector("#email");
@@ -81,4 +114,79 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   await page.click(".primary");
   await page.getByText("Senha atualizada").waitFor();
   assert(changed);
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
+});
+
+test("Consulta autenticada restringe campos, bloqueia escritas e falha sem dados alternativos", async (t) => {
+  let available = true,
+    reads = 0;
+  const server = staging(
+    "sb_publishable_mock",
+    async (url) => {
+      if (url.includes("/token?"))
+        return Response.json({
+          user: { id: "test", email_confirmed_at: "yes" },
+          access_token: "test",
+          refresh_token: "refresh",
+          expires_in: 3600,
+        });
+      if (url.includes("/rest/"))
+        return Response.json([{ user_id: "test", unit: "24-CICOM" }]);
+      throw Error();
+    },
+    async () => {
+      reads++;
+      if (!available) throw Error();
+      return {
+        db: {
+          checks: [
+            {
+              id: "1",
+              date: new Date().toISOString(),
+              prefix: "TEST-1",
+              driver: "hidden",
+              original: { secret: "hidden" },
+              status: "Pendente",
+            },
+          ],
+          faults: [],
+        },
+        review: [],
+        summary: { aptas: 1, total: 1, revisar: 0, relatos: 0 },
+      };
+    },
+  ).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({
+    executablePath:
+      process.env.CHROMIUM_PATH ||
+      (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(5000);
+  const origin = "http://localhost:" + server.address().port;
+  const post = (data) =>
+    page.request.post(origin + "/fleet", { headers: { Origin: origin }, data });
+  assert.equal((await post({ version: "x" })).status(), 401);
+  assert.equal(reads, 0);
+  await page.goto(origin);
+  await page.fill("#email", "teste@example.invalid");
+  await page.fill("#password", "password-test");
+  await page.click(".primary");
+  await page.getByText("Viaturas observadas").waitFor();
+  const version = await page
+    .locator("meta[name=session]")
+    .getAttribute("content");
+  const snapshot = await (await post({ version })).json();
+  assert.equal(snapshot.data.checks[0].driver, "Restrito");
+  assert.deepEqual(snapshot.data.checks[0].original, {});
+  assert.equal(
+    (await post({ version, command: { action: "vehicle" } })).status(),
+    403,
+  );
+  assert.equal(reads, 2);
+  available = false;
+  assert.equal((await post({ version })).status(), 503);
 });

@@ -57,7 +57,7 @@ function bell() {
 }
 function shell() {
   $("header").innerHTML =
-    `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : SHEETS ? "CONSULTA LOCAL" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
+    `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${PRIVATE ? (SHEETS ? "HOMOLOGAÇÃO · LEITURA" : "HOMOLOGAÇÃO · DADOS FICTÍCIOS") : DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : SHEETS ? "CONSULTA LOCAL" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
   $("aside").innerHTML =
     `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 3 && db ? `<b>${pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
   icons();
@@ -125,7 +125,7 @@ function printCriteria(f, records) {
   const vehicles = new Set(records.map((r) => r.prefix)).size;
   const open = records.filter((r) => r.status !== "Liberada").length;
   return `<div class="report-head">
-    <div class="report-brand"><strong>24ª CICOM</strong> Polícia Militar do Amazonas <span>${DEMO ? "Demonstração · Dados fictícios" : "Monitoramento da frota"}</span></div>
+    <div class="report-brand"><strong>24ª CICOM</strong> Polícia Militar do Amazonas <span>${PRIVATE ? (SHEETS ? "Homologação · Leitura" : "Homologação · Dados fictícios") : DEMO ? "Demonstração · Dados fictícios" : "Monitoramento da frota"}</span></div>
     <div class="report-title">Relatório de defeitos<small>Emitido em Manaus<br><time>${fullStamp(Date.now())}</time></small></div>
     <div class="print-criteria">${esc(criteria.join(" · ") || "Todos os registros")}</div>
     <div class="report-counts"><span>Registros <b>${records.length}</b></span><span>Viaturas <b>${vehicles}</b></span><span>Em aberto <b>${open}</b></span><span>Encerrados <b>${records.length - open}</b></span></div>
@@ -250,19 +250,30 @@ function render() {
       : page === 5
         ? `<section class="settings"><h2>Ambiente</h2>${details([
             ["Unidade", "24ª CICOM • PMAM"],
-            ["Perfil ativo", user.role],
+            PRIVATE
+              ? ["Acesso", SHEETS ? "Somente leitura" : "Frota"]
+              : ["Perfil ativo", user.role],
 
             [
               "Google Workspace",
-              DEMO
+              DEMO || (PRIVATE && !SHEETS)
                 ? "Sem integração ativa"
                 : SHEETS
                   ? "Sheets · Somente leitura"
                   : "Google Sheets · Base institucional",
             ],
             ["E-mails", "Desativados"],
-            ["Dados", DEMO ? "Somente neste navegador" : "Institucional"],
-          ])}<!--LOCAL_DOWNLOAD--></section>${preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
+            [
+              "Dados",
+              PRIVATE
+                ? SHEETS
+                  ? "Planilha vinculada"
+                  : "Fictícios · Temporários"
+                : DEMO
+                  ? "Somente neste navegador"
+                  : "Institucional",
+            ],
+          ])}<!--LOCAL_DOWNLOAD--></section>${PRIVATE ? "" : preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
         : page === 3
           ? activityPanel(db, filters)
           : list());
@@ -521,7 +532,9 @@ document.addEventListener("click", (e) => {
   if (b.id === "profile")
     modal(
       user.name,
-      details([["Perfil", user.role]]) +
+      (PRIVATE
+        ? '<button id="logout">Sair</button>'
+        : details([["Perfil", user.role]])) +
         '<button data-go="5">Configurações</button>',
     );
   if (b.id === "close") dialog.close();

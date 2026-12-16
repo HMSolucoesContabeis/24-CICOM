@@ -42,42 +42,15 @@ const hml = document.documentElement.dataset.hml === "true";
 if (hml) {
   screens.sent[1] =
     "<p>Se houver uma conta habilitada, você receberá as instruções por e-mail.</p>";
-  screens.active[1] =
-    "<p>Sessão iniciada. A frota permanece desconectada em homologação.</p>";
 }
 let token = hml
   ? new URLSearchParams(location.hash.slice(1)).get("recovery") || ""
   : location.hash.slice(1);
-let interaction = false;
-for (const event of ["pointerdown", "keydown", "wheel"])
-  window.addEventListener(event, () => {
-    if (timer) interaction = true;
-  });
-let timer;
-async function check() {
-  try {
-    const r = await fetch("/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ interaction }),
-    });
-    if (!r.ok) throw Error();
-    interaction = false;
-  } catch {
-    if (timer) show("login");
-  }
-}
-window.addEventListener("focus", () => {
-  if (timer) check();
-});
-
 history.replaceState(null, "", "/");
 function show(step) {
-  clearInterval(timer);
-  timer = null;
   if (hml && step === "active") {
-    timer = setInterval(check, 30000);
-    check();
+    location.replace("/painel");
+    return;
   }
   const [title, fields, action, link] = screens[step];
   form.innerHTML = `<h1 tabindex="-1">${title}</h1>${fields}<p role="alert"></p><button class="primary">${action}</button>${link ? '<button type="button" class="link">' + link + "</button>" : ""}`;

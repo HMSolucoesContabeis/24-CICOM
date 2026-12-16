@@ -6,7 +6,13 @@ O P4 e os responsáveis pela frota usam contas individuais com e-mail e senha. T
 
 ## 2. Homologação
 
-Execute `npm run access:hml` em Chromium em http://localhost:3101 com `CICOM_KEY` em `.env.hml` contendo a chave publicável do projeto de homologação. A aplicação atende apenas na interface local. A tela após a entrada confirma a sessão. Ainda não há conexão com a frota. Para simular o fluxo sem Supabase, use `npm run access` com os dados fictícios do terminal.
+Execute `npm run access:hml` em Chromium em http://localhost:3101 com `CICOM_KEY` em `.env.hml` contendo a chave publicável do projeto de homologação. A aplicação atende apenas na interface local. Após a entrada, o navegador abre `/painel`. O servidor valida a sessão e o vínculo a cada consulta e alteração em `/fleet`. Os responsáveis têm as mesmas permissões de frota. Use o menu do usuário para sair em todas as abas deste navegador.
+
+### Fontes de dados
+
+- `npm run access:hml` usa viaturas e checklists fictícios. As alterações são compartilhadas em memória até o servidor reiniciar. Não insira dados reais.
+- `npm run access:sheets` exige também `.env.sheets` com `SHEETS_URL`, `SHEETS_ACCOUNT` e credenciais Google disponíveis para assumir a conta de serviço, conforme [consulta local](../apps/sheets/README.md). Use somente uma fonte autorizada para homologação. O servidor lê a aba em modo restrito, oculta condutor e respostas originais e rejeita alterações. A visão geral atualiza a cada cinco minutos quando visível. Se a leitura falhar, nenhum dado fictício substitui a planilha.
+- Para simular o fluxo sem Supabase, use `npm run access` com os dados fictícios do terminal.
 
 ## 3. Ativação única
 
@@ -45,5 +51,5 @@ Manter cópias criptografadas, testar restauração em ambiente isolado e reconc
 
 - Confirmar bloqueio do cadastro no provedor e testar recuperação e renovação de sessão com conta sintética.
 - Validar em HTTPS privado, substituir sessões locais por armazenamento protegido compartilhado e limitar tentativas por conta e origem.
-- Conectar o painel por rotas que verifiquem o vínculo em toda leitura e gravação. Proteger os dados por RLS e registrar a autoria das decisões.
+- Antes de habilitar gravações operacionais, implementar persistência da frota com RLS, controle de concorrência e auditoria por responsável. A planilha deve permanecer somente para leitura.
 - Não publicar em produção nem importar dados reais sem autorização institucional.

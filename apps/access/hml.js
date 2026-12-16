@@ -1,3 +1,7 @@
+import { seed } from "../web/demo.js";
+import { change } from "../../packages/core/index.js";
+import { project } from "../sheets/panel.js";
+import { readSource, serviceClient } from "../sheets/source.js";
 import { createServer } from "node:http";
 import { randomBytes, createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -6,10 +10,16 @@ import { pathToFileURL } from "node:url";
 const base = "https://glgmgcmswpgjhochcnmc.supabase.co";
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 const denied = "Acesso não confirmado. Confira seus dados ou recupere a senha.";
-export function staging(key, request = fetch) {
+export function staging(key, request = fetch, readSheet = null) {
   if (!key?.startsWith("sb_publishable_"))
     throw Error("Configure a chave publicável de homologação");
   const sessions = new Map();
+  let db = readSheet ? null : seed();
+  const panel = readFileSync(
+    "dist/" + (readSheet ? "panel-sheets" : "panel") + "/index.html",
+    "utf8",
+  );
+
   let count = 0,
     until = 0;
   async function api(path, token, body, method) {
@@ -110,6 +120,36 @@ export function staging(key, request = fetch) {
           : file,
       );
     }
+    const id = digest(
+      req.headers.cookie?.match(
+        /(?:^|; )__Host-cicom=([a-f0-9]{64})(?:;|$)/,
+      )?.[1] || "",
+    );
+    if (path === "/painel" && req.method === "GET") {
+      const s = sessions.get(id);
+      try {
+        if (!s || s.idle <= Date.now()) throw Error();
+        await member(s);
+        if (sessions.get(id) !== s) throw Error();
+      } catch {
+        sessions.delete(id);
+        return res.writeHead(303, { Location: "/" }).end();
+      }
+      const nonce = randomBytes(20).toString("base64");
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader(
+        "Content-Security-Policy",
+        `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+      );
+      return res.end(
+        panel
+          .replace(
+            "<head>",
+            `<head><meta name="session" content="${s.version}">`,
+          )
+          .replace("<script>", `<script nonce="${nonce}">`),
+      );
+    }
     if (
       req.method !== "POST" ||
       req.headers.origin !== "http://" + host ||
@@ -123,13 +163,8 @@ export function staging(key, request = fetch) {
       count = 0;
       until = now + 60000;
     }
-    if (path !== "/logout" && ++count > 30)
+    if (["/recover", "/reset", "/login"].includes(path) && ++count > 30)
       return reply(429, { error: "Aguarde um minuto." });
-    const id = digest(
-      req.headers.cookie?.match(
-        /(?:^|; )__Host-cicom=([a-f0-9]{64})(?:;|$)/,
-      )?.[1] || "",
-    );
     const cookie = (value, ttl) =>
       res.setHeader(
         "Set-Cookie",
@@ -149,10 +184,17 @@ export function staging(key, request = fetch) {
       req.setEncoding("utf8");
       for await (const chunk of req) {
         raw += chunk;
-        if (raw.length > 2048) return reply(413, { error: denied });
+        if (raw.length > (path === "/fleet" ? 8192 : 2048))
+          return reply(413, { error: denied });
       }
-      const { email, password, token, interaction } = JSON.parse(raw);
+      const { email, password, token, interaction, version, command } =
+        JSON.parse(raw);
       const s = sessions.get(id);
+      if (
+        (version !== undefined || path === "/fleet") &&
+        (!s || !version || s.version !== version)
+      )
+        return reply(401, { error: denied });
       if (path === "/logout") {
         sessions.delete(id);
         cookie("", 0);
@@ -200,6 +242,8 @@ export function staging(key, request = fetch) {
         });
         const account = {
           ...credentials(auth, auth.user?.id),
+          version: randomBytes(16).toString("hex"),
+          name: auth.user.email || auth.user.id,
           end: now + 43200000,
           idle: now + 900000,
         };
@@ -213,6 +257,35 @@ export function staging(key, request = fetch) {
         }
         return issue(account, 43200, "active");
       }
+      if (path === "/fleet" && s) {
+        await member(s);
+        if (sessions.get(id) !== s) throw Error();
+        if (readSheet) {
+          if (command) return reply(403, { error: denied });
+          let snapshot;
+          try {
+            snapshot = project(await readSheet());
+          } catch {
+            return reply(503, { error: "Planilha indisponível" });
+          }
+          await member(s);
+          if (sessions.get(id) !== s) throw Error();
+          snapshot.user.name = s.name;
+          return reply(200, snapshot);
+        }
+        const user = { name: s.name, role: "Frota" };
+        if (command) {
+          const draft = structuredClone(db);
+          try {
+            change(draft, command, user);
+          } catch {
+            return reply(422, { error: "Alteração inválida" });
+          }
+          db = draft;
+          s.idle = Date.now() + 900000;
+        }
+        return reply(200, { user, data: db });
+      }
       if (path === "/session" && s) {
         await member(s);
         if (sessions.get(id) === s) {
@@ -222,12 +295,21 @@ export function staging(key, request = fetch) {
       }
       throw Error();
     } catch {
-      if (path === "/session") sessions.delete(id);
+      if (path === "/session" || path === "/fleet") sessions.delete(id);
       return reply(401, { error: denied });
     }
   });
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href)
-  staging(process.env.CICOM_KEY).listen(3101, "127.0.0.1", () =>
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { CICOM_KEY, SHEETS_ACCOUNT, SHEETS_URL } = process.env;
+  let read = null;
+  if (process.argv.includes("--sheets")) {
+    if (!SHEETS_URL || !SHEETS_ACCOUNT)
+      throw Error("Configure a planilha e a conta de leitura");
+    const client = await serviceClient(SHEETS_ACCOUNT);
+    read = () => readSource(client, SHEETS_URL);
+  }
+  staging(CICOM_KEY, fetch, read).listen(3101, "127.0.0.1", () =>
     console.log("http://localhost:3101"),
   );
+}

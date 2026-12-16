@@ -1,9 +1,12 @@
+import { fleet, watch } from "./session.js";
+if (PRIVATE) watch();
 import { change } from "../../packages/core/index.js";
 import { seed } from "./demo.js";
 const key = "cicom:demo:v1";
-const token = SHEETS ? location.hash.slice(1) : "";
-if (SHEETS) history.replaceState(null, "", "/");
+const token = SHEETS && !PRIVATE ? location.hash.slice(1) : "";
+if (SHEETS && !PRIVATE) history.replaceState(null, "", "/");
 export async function request(cmd) {
+  if (PRIVATE) return fleet(cmd);
   if (SHEETS) {
     if (cmd || !token) throw Error("Consulta indisponível");
     const response = await fetch("/snapshot", {

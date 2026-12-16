@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from "node:fs";
 const read = (p) => readFileSync(p, "utf8");
-for (const target of ["demo", "gas", "sheets"]) {
+for (const target of ["demo", "gas", "sheets", "panel", "panel-sheets"]) {
   const demo = target === "demo";
   const dir = "dist/" + target;
   mkdirSync(dir, { recursive: true });
@@ -10,7 +10,11 @@ for (const target of ["demo", "gas", "sheets"]) {
     bundle: true,
     write: false,
     minify: true,
-    define: { DEMO: String(demo), SHEETS: String(target === "sheets") },
+    define: {
+      PRIVATE: String(target.startsWith("panel")),
+      DEMO: String(demo),
+      SHEETS: String(target.endsWith("sheets")),
+    },
     loader: { ".woff2": "dataurl" },
     outdir: dir,
   });
