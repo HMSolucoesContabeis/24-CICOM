@@ -59,6 +59,17 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
         sent = true;
         return ok({});
       }
+      if (
+        url.includes("/auth/v1/verify?type=recovery&token=pkce_") &&
+        opts.redirect === "manual" &&
+        !opts.body
+      )
+        return new Response(null, {
+          status: 303,
+          headers: {
+            Location: "http://localhost:3000/?code=" + "a".repeat(36),
+          },
+        });
       if (url.endsWith("grant_type=pkce")) {
         const body = JSON.parse(opts.body);
         if (
@@ -265,6 +276,21 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
       (c) => c.name === "__Host-cicom-recovery",
     ),
   );
+  await page.goto(origin + "/?definir-senha=1");
+  await page.getByText("Definir senha", { exact: true }).waitFor();
+  await page.fill("#email", "teste@example.invalid");
+  await page.click(".primary");
+  await page.click("summary");
+  await page.fill("#password", "outra-senha-123");
+  await page.fill(
+    "#code",
+    "https://glgmgcmswpgjhochcnmc.supabase.co/auth/v1/verify?token=pkce_" +
+      "a".repeat(48) +
+      "&type=recovery",
+  );
+  await page.click(".primary");
+  await page.getByText("Senha atualizada").waitFor();
+  assert(!challenge);
   await page.goto(origin + "/?error=access_denied#error=access_denied");
   await page.getByText(/Link inválido ou expirado/).waitFor();
   assert.equal(page.url(), origin + "/");

@@ -59,10 +59,15 @@ if (hml) {
     "<p>Se o P4 já liberou seu acesso, entre com a senha criada no cadastro.</p>",
     "Voltar ao login",
   ];
+  screens.login[3] = "Primeiro acesso ou esqueci minha senha";
+  screens.recover[0] = "Definir senha";
+  screens.recover[1] =
+    "<p>Use o e-mail da sua conta para criar a primeira senha ou trocar a atual.</p>" +
+    email;
   screens.recover[2] = "Enviar link de recuperação";
   screens.sent = [
     "Confira seu e-mail",
-    '<p>Se houver uma conta habilitada, abra o link do e-mail mais recente neste mesmo navegador para criar uma nova senha.</p><details><summary>Recebi um código</summary><label for="code">Código recebido por e-mail</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required>' +
+    '<p>Abra o link mais recente neste navegador ou copie o endereço do botão do e-mail sem abrir e cole abaixo. Se o link abriu em localhost, cole o endereço dessa página.</p><details><summary>Usar link ou código aqui</summary><label for="code">Link ou código recebido</label><input id="code" type="text" autocomplete="one-time-code" maxlength="1800" required>' +
       password(true) +
       "<p>Use pelo menos 12 caracteres.</p></details>",
     "Salvar senha",
@@ -92,6 +97,8 @@ const failed =
   hml &&
   (new URLSearchParams(location.search).has("error") ||
     new URLSearchParams(location.hash.slice(1)).has("error"));
+const firstPassword =
+  hml && new URLSearchParams(location.search).has("definir-senha");
 history.replaceState(null, "", "/");
 function show(step) {
   if (hml && step === "active") {
@@ -111,10 +118,6 @@ function show(step) {
   form.querySelector("h1").focus();
   if (step === "recover" && recoveryEmail)
     form.querySelector("#email").value = recoveryEmail;
-  if (step === "sent" && hml)
-    form.querySelector("#code").addEventListener("input", (e) => {
-      e.target.value = e.target.value.replace(/[^0-9]/g, "");
-    });
   if (step === "sent" && hml) {
     const details = form.querySelector("details"),
       button = form.querySelector(".primary");
@@ -165,7 +168,28 @@ function show(step) {
       [...form.querySelectorAll("input")].map((i) => [i.id, i.value]),
     );
     delete body.confirm;
-    if (hml && step === "sent") body.email = recoveryEmail;
+    if (hml && step === "sent") {
+      body.email = recoveryEmail;
+      body.code = body.code.trim();
+      if (/^https?:/.test(body.code)) {
+        try {
+          const u = new URL(body.code);
+          if (
+            u.origin === "https://glgmgcmswpgjhochcnmc.supabase.co" &&
+            u.pathname === "/auth/v1/verify" &&
+            u.searchParams.get("type") === "recovery"
+          ) {
+            body.recoveryProof = u.searchParams.get("token");
+          } else if (
+            u.origin === "http://localhost:3000" ||
+            u.origin === location.origin
+          ) {
+            body.authCode = u.searchParams.get("code");
+          }
+        } catch {}
+        delete body.code;
+      }
+    }
     if (hml && step === "recover") recoveryEmail = body.email.trim();
     if (
       ["sent", "reset", "register"].includes(step) &&
@@ -211,7 +235,7 @@ function show(step) {
   };
 }
 show(
-  failed
+  failed || firstPassword
     ? "recover"
     : signup
       ? "confirmation"
@@ -222,7 +246,7 @@ show(
 if (failed)
   form.querySelector("[role=alert]").textContent =
     "Link inválido ou expirado. Solicite um novo link.";
-if (hml && !token && !authCode && !failed)
+if (hml && !token && !authCode && !failed && !firstPassword)
   fetch("/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

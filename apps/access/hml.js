@@ -218,6 +218,7 @@ export function staging(
         token,
         activation,
         authCode,
+        recoveryProof,
         code,
         interaction,
         version,
@@ -336,12 +337,20 @@ export function staging(
           code === undefined &&
           typeof token === "string" &&
           /^[a-zA-Z0-9_-]{32,256}$/.test(token);
-        const pkce =
-          typeof authCode === "string" &&
-          /^[a-zA-Z0-9_-]{20,256}$/.test(authCode) &&
+        const pasted =
+          typeof recoveryProof === "string" &&
+          /^pkce_[a-zA-Z0-9_-]{32,200}$/.test(recoveryProof) &&
+          !authCode &&
           !token &&
           !activation &&
           code === undefined;
+        const pkce =
+          pasted ||
+          (typeof authCode === "string" &&
+            /^[a-zA-Z0-9_-]{20,256}$/.test(authCode) &&
+            !token &&
+            !activation &&
+            code === undefined);
         const verifier = req.headers.cookie?.match(
           /(?:^|; )__Host-cicom-recovery=([a-zA-Z0-9_-]{64})(?:;|$)/,
         )?.[1];
@@ -354,9 +363,30 @@ export function staging(
           return reply(400, { error: "Confira o código ou solicite outro." });
         let auth;
         try {
+          let exchangeCode = authCode;
+          if (pasted) {
+            // Only contact our own Auth endpoint. Never follow the redirect.
+            const check = await request(
+              base +
+                "/auth/v1/verify?type=recovery&token=" +
+                encodeURIComponent(recoveryProof),
+              {
+                headers: { apikey: key },
+                redirect: "manual",
+                signal: AbortSignal.timeout(8000),
+              },
+            );
+            const location = check.headers.get("location");
+            exchangeCode =
+              location && new URL(location).searchParams.get("code");
+            if (!exchangeCode || !/^[a-zA-Z0-9_-]{20,256}$/.test(exchangeCode))
+              return reply(400, {
+                error: "Link inválido ou expirado. Solicite outro.",
+              });
+          }
           auth = pkce
             ? await api("/auth/v1/token?grant_type=pkce", null, {
-                auth_code: authCode,
+                auth_code: exchangeCode,
                 code_verifier: verifier,
               })
             : await api(
