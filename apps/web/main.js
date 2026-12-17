@@ -1,3 +1,4 @@
+import { gridIssue } from "./components.js";
 import { summarize } from "./summary.js";
 import {
   queuePanel,
@@ -290,19 +291,23 @@ function results() {
       filtered.map((r) => [
         esc(r.prefix),
         ...(vehicle
-          ? [esc(r.identification) || "—", esc(r.model) || "—", esc(r.notes)]
+          ? [
+              esc(r.identification) || "—",
+              esc(r.model) || "—",
+              `<span class="grid-excerpt">${esc(r.notes) || "—"}</span>`,
+            ]
           : check
             ? [
                 fullStamp(r.date),
                 esc(r.driver),
-                esc(r.issue) || "—",
+                gridIssue(r.issue),
                 esc(serviceDate(r.service)) || "—",
-                esc(r.shift) || "—",
+                `<span class="grid-shift">${esc(r.shift) || "—"}</span>`,
               ]
             : [
                 fullStamp(r.date),
                 esc(r.category),
-                esc(r.issue) + (repeat.has(r) ? " · Recorrente" : ""),
+                `<span class="screen-issue">${gridIssue(r.issue)}${repeat.has(r) ? '<span class="grid-topic">Recorrente</span>' : ""}</span><span class="print-issue">${esc(r.issue)}${repeat.has(r) ? " · Recorrente" : ""}</span>`,
               ]),
         badge(r.status),
         `<button data-id="${esc(r.id)}">Abrir</button>`,
@@ -422,7 +427,7 @@ function detail(r, type, back) {
             .filter((c) => c.prefix === r.prefix)
             .map((c) => [
               stamp(c.date),
-              esc(c.issue || c.driver),
+              gridIssue(c.issue || c.driver),
               badge(c.status),
               `<button data-record="${esc(c.id)}" data-kind="${data === db.checks ? 2 : 5}" data-parent="${esc(r.id)}">Abrir</button>`,
             ]),

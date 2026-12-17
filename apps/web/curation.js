@@ -1,3 +1,4 @@
+import { gridIssue } from "./components.js";
 import {
   esc,
   stamp,
@@ -64,7 +65,7 @@ export function queueRows(db, f) {
           (r.kind === "repeat"
             ? " · " + r.sources.length + " checklists"
             : "") +
-          `<small>${esc(r.description)}</small>`,
+          `<small>${gridIssue(r.description)}</small>`,
         badge(r.status),
         `<button data-case="${esc(r.id)}">Abrir</button>`,
       ]),

@@ -35,3 +35,20 @@ test("Consolidação respeita viatura, categoria, descrição, situação e data
   assert.equal(latest.count, 2);
   assert.equal(latest.date, "2026-02-01");
 });
+import { gridSummary } from "../apps/web/summary.js";
+test("Prévia prioriza observação, conta categorias e mantém componente sem nota", () => {
+  const raw = "Carroceria — CARROCERIA [CAPÔ] · COM ALTERAÇÃO";
+  assert.deepEqual(gridSummary(raw), {
+    category: "Carroceria",
+    text: "Capô",
+    extra: 0,
+  });
+  assert.deepEqual(
+    gridSummary(
+      raw +
+        " | Ambiente interno — AMBIENTE INTERNO [BANCO] · COM ALTERAÇÃO · Estofamento rasgado",
+    ),
+    { category: "Ambiente interno", text: "Estofamento rasgado", extra: 1 },
+  );
+  assert.equal(gridSummary("Farol apagado").text, "Farol apagado");
+});

@@ -2072,3 +2072,79 @@ td:last-child button:focus-visible {
       serif;
   }
 }
+
+@media screen {
+  .print-issue {
+    display: none;
+  }
+  .scroll th {
+    background: #f3f6f9;
+    color: var(--primary);
+    font-weight: 500;
+    padding-block: 10px;
+  }
+  .scroll td {
+    padding-block: 10px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .scroll tbody tr + tr {
+    border-color: #e3e9ef;
+  }
+  .scroll tbody tr:is(:hover, :focus-within) {
+    background: #f7fafd;
+  }
+  .scroll td:last-child button:not(:hover, :focus-visible) {
+    border-color: transparent;
+    font-weight: 550;
+  }
+  .scroll td:last-child button {
+    padding-inline: 10px;
+  }
+  .scroll .badge {
+    padding: 3px 7px;
+    font-size: 11.5px;
+  }
+  .grid-topic {
+    display: block;
+    font-weight: 500;
+    color: var(--secondary);
+    font-size: 12px;
+  }
+  .grid-excerpt,
+  .grid-shift {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    font-weight: 400;
+    color: var(--primary);
+    font-size: 12px;
+  }
+  .grid-shift {
+    max-width: 24ch;
+    min-width: 12ch;
+    text-transform: lowercase;
+  }
+  .grid-shift::first-letter {
+    text-transform: uppercase;
+  }
+  #results td:nth-child(4):has(.grid-excerpt) {
+    min-width: 23ch;
+    max-width: 52ch;
+  }
+  .activity td:nth-child(3):has(.grid-excerpt),
+  .wide td:nth-child(2):has(.grid-excerpt) {
+    max-width: 52ch;
+  }
+  .activity small:has(.grid-excerpt) {
+    margin-top: 1px;
+  }
+}
+@media print {
+  .screen-issue {
+    display: none;
+  }
+}

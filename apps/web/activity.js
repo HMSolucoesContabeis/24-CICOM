@@ -1,3 +1,4 @@
+import { gridIssue } from "./components.js";
 import { allowed, recurring } from "../../packages/core/index.js";
 import { esc, day, stamp, table, listTools } from "./components.js";
 
@@ -76,7 +77,7 @@ export function activityRows(db, user, f) {
       return [
         esc(r.prefix),
         stamp(r.date),
-        `${esc(label)}${repeat ? " · Recorrente" : ""}<small>${esc(description)}</small>`,
+        `${esc(label)}${repeat ? " · Recorrente" : ""}<small>${gridIssue(description)}</small>`,
         `<label><input type="checkbox" ${attr} aria-label="${done ? "Resolvido" : "Resolver"} · ${esc(r.prefix)} · ${esc(r.id)}" ${done ? "checked" : ""} ${permitted ? "" : "disabled"}><span>${esc(r.status)}</span></label>`,
         `<button ${attr}>Abrir</button>`,
       ];

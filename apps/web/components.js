@@ -1,3 +1,4 @@
+import { gridSummary } from "./summary.js";
 import {
   createIcons,
   Menu,
@@ -74,6 +75,13 @@ export const esc = (s) =>
         c
       ],
   );
+export function gridIssue(issue) {
+  const { category, text, extra } = gridSummary(issue);
+  const more = extra
+    ? ` · +${extra} ${extra === 1 ? "categoria" : "categorias"}`
+    : "";
+  return `${category ? `<span class="grid-topic">${esc(category)}${more}</span>` : ""}<span class="grid-excerpt">${esc(text)}</span>`;
+}
 export const stamp = (date) =>
   new Date(date).toLocaleString("pt-BR", {
     timeZone: "America/Manaus",

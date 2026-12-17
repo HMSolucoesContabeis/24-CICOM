@@ -1,3 +1,4 @@
+import { gridIssue } from "./components.js";
 import { queueSummary, pendingCount } from "./curation.js";
 import {
   esc,
@@ -69,7 +70,7 @@ export function dashboard(db, n, goal) {
      .slice(0, 5)
      .map((r) => [
        `<button data-fault="${esc(r.id)}">${esc(r.prefix)}</button>`,
-       esc(r.issue),
+       gridIssue(r.issue),
        badge(r.status),
        stamp(r.date),
      ]),

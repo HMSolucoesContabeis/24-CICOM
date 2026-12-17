@@ -38,3 +38,20 @@ export function summarize(rows) {
   }
   return vehicles;
 }
+
+// The checklist joins category reports with " | ". Keep the raw record for details.
+export function gridSummary(issue) {
+  const parts = String(issue || "")
+    .split(/ \| (?=[^|]+? — )/)
+    .map((part) => {
+      const match = part.match(/^([^|]+?) — (.*)$/s);
+      const { note, items } = describe(match?.[2] ?? part);
+      return { category: match?.[1] || "", note, items };
+    });
+  const chosen = parts.find((p) => p.note) || parts[0];
+  return {
+    category: chosen.category,
+    text: chosen.note || chosen.items || "—",
+    extra: parts.length - 1,
+  };
+}
