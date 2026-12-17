@@ -25,34 +25,30 @@ create schema cicom_private;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
 create table public.cicom_memberships(user_id uuid,active boolean,valid_from timestamptz);
 create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
-create function auth.jwt() returns jsonb language sql as $$select '{}'::jsonb$$;
+create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('iat',ceil(extract(epoch from now())))$$;
 create function cicom_private.current_password_session() returns boolean language sql as $$select true$$;
 create function cicom_private.from_gateway() returns boolean language sql as $$select true$$;
 SQL
-sql <ops/invites.sql
+sql <ops/email-access.sql
 sql <<'SQL'
 do $$
-declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); t text;
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid();
 begin
 insert into auth.users values (a,'test.a@gmail.com',now()),(b,'test.b@gmail.com',now());
-t:=cicom_private.issue_invitation('test.a@gmail.com');
-perform set_config('test.uid',b::text,true);
-assert not cicom_private.accept_invitation(t);
 perform set_config('test.uid',a::text,true);
 assert not cicom_private.sheet_password_access();
-assert cicom_private.accept_invitation(t);
-assert not cicom_private.accept_invitation(t);
+perform cicom_private.set_email_access(' TEST.A@gmail.com ',true);
 assert cicom_private.sheet_password_access();
-update cicom_private.invitations set revoked_at=now();
+perform set_config('test.uid',b::text,true);
 assert not cicom_private.sheet_password_access();
-t:=cicom_private.issue_invitation('test.a@gmail.com');
-update cicom_private.invitations set expires_at=now()-interval '1 second';
-assert not cicom_private.accept_invitation(t);
+perform set_config('test.uid',a::text,true);
+perform cicom_private.set_email_access('test.a@gmail.com',false);
+assert not cicom_private.sheet_password_access();
 end $$;
 create database restored;
 SQL
 docker exec "$name" pg_dump -U postgres -Fc --no-owner postgres | node scripts/backup.js seal "$dir/test.enc"
 node scripts/backup.js open "$dir/test.enc" | docker exec -i "$name" pg_restore -U postgres --exit-on-error -d restored
 test "$(sql -d restored -Atc 'select count(*) from auth.users')" = 2
-test "$(sql -d restored -Atc 'select count(*) from cicom_private.invitations')" = 1
-echo "Convites e restauração validados no banco descartável."
+test "$(sql -d restored -Atc 'select count(*) from cicom_private.authorized_emails')" = 1
+echo "Autorizações e restauração validados no banco descartável."

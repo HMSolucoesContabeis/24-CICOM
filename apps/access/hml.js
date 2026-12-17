@@ -43,7 +43,7 @@ export function staging(
         ...(path.startsWith("/rest/v1/cicom_fleet_hml") ||
         path === "/rest/v1/rpc/cicom_sheet_session" ||
         path === "/rest/v1/rpc/cicom_curation" ||
-        path === "/rest/v1/rpc/cicom_accept_invitation" ||
+        path === "/rest/v1/rpc/cicom_authorized_session" ||
         path === "/rest/v1/rpc/cicom_auth_limit"
           ? { "x-cicom-gate": gate, Prefer: "return=representation" }
           : {}),
@@ -87,8 +87,8 @@ export function staging(
     }
     if (readSheet && runtime.host) {
       const allowed = await api(
-        runtime.inviteAccess
-          ? "/rest/v1/rpc/cicom_invited_session"
+        runtime.emailAccess
+          ? "/rest/v1/rpc/cicom_authorized_session"
           : "/rest/v1/rpc/cicom_sheet_session",
         s.token,
         {},
@@ -146,8 +146,8 @@ export function staging(
               .replace("<html ", '<html data-hml="true" ')
               .replace(
                 "Teste local · Use apenas dados fictícios",
-                runtime.inviteAccess
-                  ? "Acesso institucional por convite"
+                runtime.emailAccess
+                  ? "Acesso restrito à equipe autorizada"
                   : "Homologação · Acesso restrito",
               )
           : file,
@@ -238,7 +238,6 @@ export function staging(
         activation,
         authCode,
         recoveryProof,
-        invitation,
         code,
         interaction,
         version,
@@ -544,15 +543,6 @@ export function staging(
           idle: now + 900000,
         };
         try {
-          if (
-            runtime.inviteAccess &&
-            typeof invitation === "string" &&
-            /^[a-f0-9]{64}$/.test(invitation)
-          ) {
-            await api("/rest/v1/rpc/cicom_accept_invitation", account.token, {
-              secret: invitation,
-            });
-          }
           await member(account);
         } catch (e) {
           await api("/auth/v1/logout?scope=local", account.token, {}).catch(
@@ -560,9 +550,11 @@ export function staging(
           );
           if (e.noAccess)
             return reply(403, {
-              error: readSheet
-                ? "Sessão inválida ou acesso suspenso."
-                : "Conta sem acesso à frota. Solicite a liberação ao P4.",
+              error: runtime.emailAccess
+                ? "E-mail sem autorização de acesso. Solicite a liberação à P4."
+                : readSheet
+                  ? "Sessão inválida ou acesso suspenso."
+                  : "Conta sem acesso à frota. Solicite a liberação ao P4.",
             });
           return reply(503, {
             error: "Não foi possível verificar a autorização. Tente novamente.",

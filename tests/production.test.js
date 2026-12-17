@@ -17,7 +17,7 @@ test("Produção recusa banco de homologação, prévia e host alternativo", asy
   assert.equal(build("a".repeat(20)).status, 0);
   const code = readFileSync("dist/test-production/api/preview.js", "utf8");
   assert.doesNotMatch(code, /glgmgcmswpgjhochcnmc/);
-  assert.match(code, /cicom_invited_session/);
+  assert.match(code, /cicom_authorized_session/);
   const { default: handler } =
     await import("../dist/test-production/api/preview.js");
   for (const [env, host] of [

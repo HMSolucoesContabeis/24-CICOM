@@ -38,7 +38,7 @@ export default async function preview(req, res) {
       );
       const server = staging(key, fetch, readPrivateSheet, gate, {
         host: VERCEL_URL,
-        inviteAccess: production,
+        emailAccess: production,
         passwordCheck: exposed,
         asset: (path) => assets[path],
         store: sharedStore({ key, gate, seal }),
