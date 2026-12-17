@@ -24,6 +24,14 @@ await build({
   },
   external: ["google-auth-library", "@vercel/oidc"],
 });
+await build({
+  entryPoints: ["scripts/check-preview-sheet.js"],
+  platform: "node",
+  format: "esm",
+  packages: "external",
+  bundle: true,
+  outfile: "dist/preview/check.mjs",
+});
 const write = (file, value) =>
   writeFileSync("dist/preview/" + file, JSON.stringify(value));
 write("package.json", {
@@ -33,6 +41,9 @@ write("package.json", {
   engines: { node: "24.x" },
 });
 write("vercel.json", {
+  buildCommand:
+    "node check.mjs && mkdir -p public && printf 'User-agent: *\nDisallow: /\n' > public/robots.txt",
+  outputDirectory: "public",
   rewrites: [
     "",
     "painel",

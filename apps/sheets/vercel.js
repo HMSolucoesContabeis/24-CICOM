@@ -25,7 +25,11 @@ export async function privateReader(
       redirect: "error",
       signal: AbortSignal.timeout(15000),
     });
-    if (!r.ok) throw Error("Consulta Google indisponível");
+    if (!r.ok)
+      throw Object.assign(Error("Consulta Google indisponível"), {
+        stage: new URL(url).hostname,
+        status: r.status,
+      });
     return r.json();
   };
   const subjectToken = await getToken();
