@@ -132,6 +132,12 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.click("#more");
   assert.equal(await p.textContent("#more span"), "2");
   assert(await p.isHidden("#advanced"));
+  await p.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  assert.match(await p.textContent(".p4-title"), /Relatório Semanal P4/);
+  assert.equal(await p.locator(".print-summary col").count(), 4);
+  await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  assert.equal(await p.locator(".print-summary").count(), 0);
+  await p.selectOption("#format-print", "full");
   await p.emulateMedia({ media: "print" });
   assert(await p.isHidden("#filters"));
   assert(await p.isVisible(".print-criteria"));

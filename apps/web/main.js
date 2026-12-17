@@ -154,20 +154,36 @@ function printCriteria(f, records) {
     <span class="print-criteria">${esc(criteria.join(" · "))}</span></div>
   </div>`;
 }
-function summaryMarkup(records, uniform) {
-  const blocks = [];
+function summaryMarkup(records, head) {
+  const { start, end } = $("#filters").elements;
+  const weekly = end.valueAsNumber - start.valueAsNumber === 6 * 86400000;
+  const title = weekly ? "Relatório Semanal P4" : "Relatório P4";
+  const shield = '<span class="pm-mark" aria-hidden="true">PM</span>';
+  const rows = [];
   for (const [prefix, group] of summarize(records)) {
-    const lines = Array.from(group.values(), (r) => {
-      const text = esc(r.note || r.items);
-      const extra = r.note && r.items ? `<small>${esc(r.items)}</small>` : "";
-      return `<tr><td>${esc(r.category)}${uniform ? "" : `<small>${esc(r.status)}</small>`}</td>
-      <td>${text}${extra}</td><td>${r.count}</td><td>${fullStamp(r.date)}</td></tr>`;
-    });
-    blocks.push(`<table><colgroup><col><col><col><col></colgroup><thead><tr><th colspan="4">${esc(prefix)}</th></tr>
-    <tr><th>Categoria</th><th>Ocorrência</th><th>Registros</th><th>Último relato</th></tr></thead>
-    <tbody>${lines.join("")}</tbody></table>`);
+    for (const r of group.values()) {
+      const [date, time] = fullStamp(r.date).split(", ");
+      const count = r.count > 1 ? `<small>${r.count} registros</small>` : "";
+      const status = head.classList.contains("single-status")
+        ? ""
+        : `<small>${esc(r.status)}</small>`;
+      rows.push(`<tr>
+      <td><strong>${esc(prefix)}</strong><small>${esc(r.category)}</small></td>
+      <td>${esc(r.items || "Relato")} ${count}${status}</td>
+      <td>${esc(r.note || "—")}</td>
+      <td>${date}<small>${time || ""}</small></td></tr>`);
+    }
   }
-  return `<div class="print-summary">${blocks.join("")}</div>`;
+  const context = [
+    head.querySelector(".report-brand span").textContent,
+    head.querySelector(".print-criteria").textContent,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return `<div class="print-summary"><table><colgroup><col><col><col><col></colgroup>
+    <thead><tr><th colspan="4"><div class="p4-title">${shield}${title}${shield}</div><small>${esc(context)}</small></th></tr>
+    <tr><th>Categoria</th><th>Ocorrência</th><th>Descrição</th><th>Data<small>Último relato</small></th></tr></thead>
+    <tbody>${rows.join("")}</tbody></table></div>`;
 }
 function clearSummary() {
   $(".print-summary")?.remove();
@@ -179,10 +195,7 @@ window.addEventListener("beforeprint", () => {
   if (!head) return;
   head.querySelector("time").textContent = fullStamp(Date.now());
   if ($("#format-print").value === "summary" && reportRows.length)
-    head.insertAdjacentHTML(
-      "afterend",
-      summaryMarkup(reportRows, head.classList.contains("single-status")),
-    );
+    head.insertAdjacentHTML("afterend", summaryMarkup(reportRows, head));
 });
 let reportRows = [];
 const repeatSet = () => new Set(recurring(db.faults));
