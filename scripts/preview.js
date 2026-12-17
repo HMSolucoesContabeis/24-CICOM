@@ -22,7 +22,7 @@ await build({
     ASSETS: JSON.stringify(gzipSync(JSON.stringify(assets)).toString("base64")),
     LOCAL_ONLY: "false",
   },
-  external: ["google-auth-library", "@vercel/oidc"],
+  external: ["@vercel/oidc"],
 });
 await build({
   entryPoints: ["scripts/check-preview-sheet.js"],
@@ -36,7 +36,7 @@ const write = (file, value) =>
   writeFileSync("dist/preview/" + file, JSON.stringify(value));
 write("package.json", {
   private: true,
-  dependencies: { "@vercel/oidc": "6.0.3", "google-auth-library": "10.5.0" },
+  dependencies: { "@vercel/oidc": "6.0.3" },
   type: "module",
   engines: { node: "24.x" },
 });

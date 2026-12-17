@@ -12,6 +12,16 @@ export default async function preview(req, res) {
     CICOM_SEAL: seal,
   } = process.env;
   res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Strict-Transport-Security", "max-age=31536000");
+  res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  );
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Content-Type-Options", "nosniff");
   if (
     VERCEL_ENV !== "preview" ||
     !VERCEL_URL ||
@@ -35,6 +45,29 @@ export default async function preview(req, res) {
       url.pathname === "/api/preview"
         ? "/" + (url.searchParams.get("route") || "")
         : url.pathname;
+    const route = req.url.split("?")[0];
+    const read = ["/", "/painel", "/style.css", "/client.js"].includes(route);
+    if (
+      !read &&
+      ![
+        "/login",
+        "/logout",
+        "/session",
+        "/register",
+        "/recover",
+        "/reset",
+        "/fleet",
+      ].includes(route)
+    )
+      return res.writeHead(404).end();
+    if (req.method !== (read ? "GET" : "POST"))
+      return res.writeHead(405, { Allow: read ? "GET" : "POST" }).end();
+    if (
+      !read &&
+      req.headers["sec-fetch-site"] &&
+      req.headers["sec-fetch-site"] !== "same-origin"
+    )
+      return res.writeHead(403).end();
     await handle(req, res);
   } catch {
     if (!res.headersSent) res.writeHead(503);

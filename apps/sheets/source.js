@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { GoogleAuth, Impersonated } from "google-auth-library";
 import { checklist73, ingest } from "../../packages/core/index.js";
 
 const scope = "https://www.googleapis.com/auth/spreadsheets.readonly";
@@ -9,6 +8,7 @@ const expected =
   "10f4a4a62c8197de0c936d768b9c83deb837153126b5bf4117f8f9cd8822e9b4";
 
 export async function serviceClient(email) {
+  const { GoogleAuth, Impersonated } = await import("google-auth-library");
   if (!/^[a-z][a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/.test(email))
     throw Error("Conta de serviço inválida");
   const sourceClient = await new GoogleAuth({

@@ -366,6 +366,12 @@ test("Consulta autenticada restringe campos, bloqueia escritas e falha sem dados
   await page.fill("#password", "password-test");
   await page.click(".primary");
   await page.getByText("Viaturas observadas").waitFor();
+  assert.equal(await page.locator(".sheet-totals dd").count(), 4);
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
   const version = await page
     .locator("meta[name=session]")
     .getAttribute("content");
@@ -379,4 +385,56 @@ test("Consulta autenticada restringe campos, bloqueia escritas e falha sem dados
   assert.equal(reads, 2);
   available = false;
   assert.equal((await post({ version })).status(), 503);
+});
+
+test("Limite distribuído não envia identificação em claro e bloqueia antes do Auth", async (t) => {
+  const server = staging(
+    "sb_publishable_test",
+    async (url, options) => {
+      assert(url.endsWith("/rpc/cicom_auth_limit"));
+      assert.equal(options.headers["x-cicom-gate"], "a".repeat(64));
+      const data = JSON.parse(options.body);
+      assert.equal(data.operation, "/login");
+      for (const k of ["origin_key", "account_key"])
+        assert.match(data[k], /^[a-f0-9]{64}$/);
+      assert.deepEqual(Object.keys(data).sort(), [
+        "account_key",
+        "operation",
+        "origin_key",
+      ]);
+      return Response.json(false);
+    },
+    null,
+    "a".repeat(64),
+    { host: "localhost" },
+  ).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const { request } = await import("node:http");
+  const result = await new Promise((resolve, reject) => {
+    const r = request(
+      {
+        hostname: "127.0.0.1",
+        port: server.address().port,
+        path: "/login",
+        method: "POST",
+        headers: {
+          Host: "localhost",
+          Origin: "https://localhost",
+          "Content-Type": "application/json",
+          "x-real-ip": "192.0.2.10",
+        },
+      },
+      (res) => {
+        res.resume();
+        resolve(res);
+      },
+    );
+    r.on("error", reject);
+    r.end(
+      JSON.stringify({ email: "teste@example.invalid", password: "test-only" }),
+    );
+  });
+  assert.equal(result.statusCode, 429);
+  assert.equal(result.headers["retry-after"], "300");
 });

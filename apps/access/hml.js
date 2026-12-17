@@ -2,7 +2,7 @@ import { fleetRequest } from "./fleet.js";
 import { project } from "../sheets/panel.js";
 import { readSource, serviceClient } from "../sheets/source.js";
 import { createServer } from "node:http";
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes, createHash, createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -37,7 +37,8 @@ export function staging(
       headers: {
         apikey: key,
         ...(path.startsWith("/rest/v1/cicom_fleet_hml") ||
-        path === "/rest/v1/rpc/cicom_sheet_session"
+        path === "/rest/v1/rpc/cicom_sheet_session" ||
+        path === "/rest/v1/rpc/cicom_auth_limit"
           ? { "x-cicom-gate": gate, Prefer: "return=representation" }
           : {}),
         "Content-Type": "application/json",
@@ -186,10 +187,8 @@ export function staging(
       count = 0;
       until = now + 60000;
     }
-    if (
-      ["/register", "/recover", "/reset", "/login"].includes(path) &&
-      ++count > 30
-    )
+    const isAuth = ["/register", "/recover", "/reset", "/login"].includes(path);
+    if (!runtime.host && isAuth && ++count > 30)
       return reply(429, { error: "Aguarde um minuto." });
     const cookie = (value, ttl) =>
       res.setHeader(
@@ -235,6 +234,38 @@ export function staging(
         command,
         revision,
       } = JSON.parse(raw);
+      if (runtime.host && isAuth) {
+        // Vercel supplies x-real-ip. Do not trust client-supplied forwarding chains.
+        const ip = String(
+          req.headers["x-real-ip"] || req.socket.remoteAddress || "unknown",
+        );
+        const subject =
+          typeof email === "string" && email.trim()
+            ? email.trim().toLowerCase()
+            : ip;
+        const hash = (value) =>
+          createHmac("sha256", gate).update(value).digest("hex");
+        let allowed;
+        try {
+          allowed = await api("/rest/v1/rpc/cicom_auth_limit", null, {
+            origin_key: hash("origin:" + ip),
+            account_key: hash(path + ":" + subject),
+            operation: path,
+          });
+        } catch {
+          return reply(503, {
+            error:
+              "Serviço de acesso indisponível. Tente novamente em instantes.",
+          });
+        }
+        if (allowed !== true) {
+          res.setHeader("Retry-After", "300");
+          return reply(429, {
+            error:
+              "Muitas tentativas. Aguarde cinco minutos e tente novamente.",
+          });
+        }
+      }
       const s = id === digest("") ? undefined : await sessions.get(id);
       if (
         (version !== undefined || path === "/fleet") &&

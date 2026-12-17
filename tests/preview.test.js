@@ -32,3 +32,31 @@ test("Prévia sem cookie abre login e redireciona o painel sem consultar o banco
   });
   assert.equal(r.status, 401);
 });
+test("Prévia restringe rotas, origens, enquadramento e cache", async (t) => {
+  const { default: preview } = await import("../dist/preview/api/preview.js");
+  const server = createServer(preview).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  process.env.VERCEL_URL = "127.0.0.1:" + server.address().port;
+  const base = "http://" + process.env.VERCEL_URL;
+  const r = await fetch(base);
+  assert.equal(r.headers.get("x-frame-options"), "DENY");
+  assert.match(r.headers.get("x-robots-tag"), /noindex/);
+  assert.match(r.headers.get("cache-control"), /no-store/);
+  assert.match(r.headers.get("strict-transport-security"), /max-age/);
+  assert.equal((await fetch(base + "/fleet")).status, 405);
+  assert.equal((await fetch(base + "/unknown")).status, 404);
+  assert.equal(
+    (
+      await fetch(base + "/login", {
+        method: "POST",
+        headers: {
+          Origin: "https://example.invalid",
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+      })
+    ).status,
+    403,
+  );
+});

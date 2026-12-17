@@ -22,9 +22,22 @@ export function dashboard(db, n, goal) {
  <button class="total" data-go="1"><span>${SHEETS ? "Viaturas observadas" : "Frota total"}</span><strong>${v.length}</strong><span>Ver viaturas ${icon("arrow-right")}</span>${drawing}</button>
  ${
    SHEETS
-     ? `<div class="tile"><h3>Respostas do formulário</h3>
- <p>${db.summary.aptas} de ${db.summary.total} incluídas · ${db.summary.revisar} para revisão · ${db.summary.relatos} relatos preliminares</p>
- <small>Consulta em ${stamp(db.updated)} (Manaus). A situação das viaturas e as conferências administrativas não constam na origem.</small>
+     ? `<div class="sheet-summary">
+ <div class="summary-title"><h3>Respostas do formulário</h3><small>${icon("clock-3")} Consulta em ${stamp(db.updated)} · Manaus</small></div>
+ <dl class="sheet-totals">
+ ${[
+   ["Recebidas", db.summary.total],
+   ["Incluídas", db.summary.aptas],
+   ["Para revisão", db.summary.revisar],
+   ["Relatos preliminares", db.summary.relatos],
+ ]
+   .map(
+     ([label, value]) =>
+       `<div><dt>${label}</dt><dd>${Number(value).toLocaleString("pt-BR")}</dd></div>`,
+   )
+   .join("")}
+ </dl>
+ <p>A planilha não informa a situação das viaturas nem as conferências administrativas.</p>
  ${db.review.length ? `<details><summary>Linhas para revisão</summary>${db.review.map((x) => `<p>Linha ${x.line} · ${esc(x.reasons.join(", "))}</p>`).join("")}</details>` : ""}</div>`
      : distribution(v)
  }
