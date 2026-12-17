@@ -1632,8 +1632,8 @@ td:last-child button:focus-visible {
       .heading,
       #filters,
       #results > p:not(.empty),
-      td:last-child,
-      th:last-child
+      .scroll td:last-child,
+      .scroll th:last-child
     ) {
     display: none;
   }
@@ -1714,7 +1714,7 @@ td:last-child button:focus-visible {
   .report-head ~ .scroll tr {
     break-inside: avoid;
   }
-  #results:has(.report-head) :is(td, th) {
+  #results:has(.report-head) .scroll :is(td, th) {
     padding: 2.6mm 1.5mm;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -1724,19 +1724,19 @@ td:last-child button:focus-visible {
     color: #182635;
     font-variant-numeric: tabular-nums;
   }
-  #results:has(.report-head) th {
+  #results:has(.report-head) .scroll th {
     border-block: 1px solid var(--primary);
     background: transparent;
     font-size: 8pt;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
-  #results:has(.report-head) :is(td, th):first-child {
+  #results:has(.report-head) .scroll :is(td, th):first-child {
     padding-left: 0;
     width: 15%;
     font-weight: 600;
   }
-  #results:has(.report-head) td:nth-child(2) {
+  #results:has(.report-head) .scroll td:nth-child(2) {
     font-size: 8.5pt;
     color: var(--primary);
   }
@@ -1959,4 +1959,79 @@ td:last-child button:focus-visible {
 }
 .queue td:nth-child(3) {
   min-width: 220px;
+}
+
+.activity-tools:has(#format-print) {
+  flex-wrap: wrap;
+}
+#format-print {
+  width: auto;
+}
+.print-summary {
+  display: none;
+}
+@media print {
+  .print-summary {
+    display: block;
+  }
+  body:has(#print) #results .print-summary ~ .scroll {
+    display: none;
+  }
+  .print-summary table {
+    table-layout: fixed;
+    margin-bottom: 5mm;
+  }
+  .print-summary tr {
+    break-inside: avoid;
+  }
+  .print-summary thead {
+    display: table-header-group;
+    break-after: avoid;
+  }
+  .print-summary :is(td, th) {
+    padding: 2mm 1mm;
+    vertical-align: top;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 9.5pt;
+    line-height: 1.3;
+    background: none;
+    color: #172c42;
+  }
+  .print-summary th {
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid #8799aa;
+  }
+  .print-summary th[colspan] {
+    font-size: 11pt;
+    border-top: 1.5pt solid;
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .print-summary col:first-child {
+    width: 22%;
+  }
+  .print-summary col:nth-child(3) {
+    width: 15%;
+  }
+  .print-summary col:nth-child(4) {
+    width: 21%;
+  }
+  .print-summary :is(th, td):nth-child(3) {
+    text-align: center;
+  }
+  .print-summary :is(th, td):nth-child(4) {
+    text-align: right;
+  }
+  .print-summary td:nth-child(4),
+  .print-summary small {
+    font-size: 8.5pt;
+    color: #465c73;
+  }
+  .print-summary small {
+    display: block;
+    margin-top: 0.6mm;
+  }
 }

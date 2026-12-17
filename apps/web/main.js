@@ -1,3 +1,4 @@
+import { summarize } from "./summary.js";
 import {
   queuePanel,
   queueRows,
@@ -108,7 +109,7 @@ function list() {
     report = page === 4;
   const options = (key) => unique(data.map((r) => r[key]));
   const action = report
-    ? '<button type="button" id="export">Exportar CSV</button><button type="button" class="primary" id="print">Imprimir relatório</button>'
+    ? '<button type="button" id="export">Exportar CSV</button><select id="format-print" aria-label="Modelo de impressão"><option value="summary">Sintético</option><option value="full">Analítico</option></select><button type="button" class="primary" id="print">Imprimir relatório</button>'
     : checks && !SHEETS
       ? '<button type="button" class="primary" id="pending-only">Ver pendentes</button>'
       : allowed(user.role, "vehicle")
@@ -153,9 +154,35 @@ function printCriteria(f, records) {
     <span class="print-criteria">${esc(criteria.join(" · "))}</span></div>
   </div>`;
 }
+function summaryMarkup(records, uniform) {
+  const blocks = [];
+  for (const [prefix, group] of summarize(records)) {
+    const lines = Array.from(group.values(), (r) => {
+      const text = esc(r.note || r.items);
+      const extra = r.note && r.items ? `<small>${esc(r.items)}</small>` : "";
+      return `<tr><td>${esc(r.category)}${uniform ? "" : `<small>${esc(r.status)}</small>`}</td>
+      <td>${text}${extra}</td><td>${r.count}</td><td>${fullStamp(r.date)}</td></tr>`;
+    });
+    blocks.push(`<table><colgroup><col><col><col><col></colgroup><thead><tr><th colspan="4">${esc(prefix)}</th></tr>
+    <tr><th>Categoria</th><th>Ocorrência</th><th>Registros</th><th>Último relato</th></tr></thead>
+    <tbody>${lines.join("")}</tbody></table>`);
+  }
+  return `<div class="print-summary">${blocks.join("")}</div>`;
+}
+function clearSummary() {
+  $(".print-summary")?.remove();
+}
+window.addEventListener("afterprint", clearSummary);
 window.addEventListener("beforeprint", () => {
-  const time = $(".report-head time");
-  if (time) time.textContent = fullStamp(Date.now());
+  clearSummary();
+  const head = $(".report-head");
+  if (!head) return;
+  head.querySelector("time").textContent = fullStamp(Date.now());
+  if ($("#format-print").value === "summary" && reportRows.length)
+    head.insertAdjacentHTML(
+      "afterend",
+      summaryMarkup(reportRows, head.classList.contains("single-status")),
+    );
 });
 let reportRows = [];
 const repeatSet = () => new Set(recurring(db.faults));
