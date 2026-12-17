@@ -1,3 +1,4 @@
+import { candidates } from "./curation.js";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -5,14 +6,14 @@ import { once } from "node:events";
 
 export function project({ db, summary, review }) {
   const checks = db.checks.map(
-    ({ id, prefix, date, shift, issue, source, status }) => ({
+    ({ id, prefix, date, shift, issue, source }) => ({
       id,
       prefix,
       date,
       shift,
       issue,
       source,
-      status,
+      status: issue ? "Com relato" : "Sem relato",
       driver: "Restrito",
       original: {},
     }),
@@ -29,7 +30,8 @@ export function project({ db, summary, review }) {
       log: [],
       tasks: [],
       summary,
-      review,
+      review: review.map(({ line, reasons }) => ({ line, reasons })),
+      curation: candidates(db.faults, review),
       updated: new Date().toISOString(),
     },
   };

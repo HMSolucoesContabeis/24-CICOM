@@ -1,3 +1,4 @@
+import { queueSummary, pendingCount } from "./curation.js";
 import {
   esc,
   icon,
@@ -49,14 +50,16 @@ export function dashboard(db, n, goal) {
    ["repeat-2", "Defeitos recorrentes", count(recurring(f)), 3],
    [
      "inbox",
-     SHEETS ? "Sem conferência local" : "Pendentes de conferência",
-     count(c.filter((x) => x.status === "Pendente")),
-     2,
+     SHEETS ? "Pendências em aberto · total" : "Pendentes de conferência",
+     SHEETS
+       ? pendingCount(db)
+       : count(c.filter((x) => x.status === "Pendente")),
+     SHEETS ? 6 : 2,
    ],
  ]
    .map(
      ([ic, title, value, id], i) =>
-       `<button class="metric" data-go="${id}" data-status="${i === 3 ? "Pendente" : ""}" data-start="${start}" data-repeat="${i === 2 ? "sim" : ""}">${icon(ic)}${title}<strong>${value}</strong>${icon("chevron-right")}</button>`,
+       `<button class="metric" data-go="${id}" data-status="${i === 3 ? (SHEETS ? "Em aberto" : "Pendente") : ""}" data-start="${start}" data-repeat="${i === 2 ? "sim" : ""}">${icon(ic)}${title}<strong>${value}</strong>${icon("chevron-right")}</button>`,
    )
    .join("")}</section>
  <section class="wide"><h2>Últimas ocorrências<button data-go="3">Ver todas ${icon("arrow-right")}</button></h2>
@@ -71,5 +74,5 @@ export function dashboard(db, n, goal) {
        stamp(r.date),
      ]),
  )}</section>
- <section class="narrow"><h2>Providências<button data-go="5">Histórico ${icon("arrow-right")}</button></h2>${timeline(log.slice(0, 4))}</section></div>`;
+ ${SHEETS ? queueSummary(db) : `<section class="narrow"><h2>Providências<button data-go="5">Histórico ${icon("arrow-right")}</button></h2>${timeline(log.slice(0, 4))}</section>`}</div>`;
 }

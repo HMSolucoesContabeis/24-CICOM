@@ -45,7 +45,7 @@ export function activityPanel(db, filters) {
         : filters.alerts
           ? "Notificações do sino"
           : "";
-  return `<section class="activity">${listTools({ placeholder: "Pesquisar atividades", query: filters.q, name: "category", options: categories, value: filters.category })}${scope ? `<button data-go="3"> ${scope} · Limpar filtro ×</button>` : ""}<div id="results"></div></section>`;
+  return `<section class="activity">${listTools({ action: SHEETS ? '<button class="primary" data-go="6">Pendências</button>' : "", placeholder: "Pesquisar atividades", query: filters.q, name: "category", options: categories, value: filters.category })}${scope ? `<button data-go="3"> ${scope} · Limpar filtro ×</button>` : ""}<div id="results"></div></section>`;
 }
 export function activityRows(db, user, f) {
   const q = (f.q || "").toLowerCase().trim();

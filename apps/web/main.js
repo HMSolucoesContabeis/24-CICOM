@@ -1,3 +1,9 @@
+import {
+  queuePanel,
+  queueRows,
+  queueDetail,
+  pendingCount,
+} from "./curation.js";
 import { listTools } from "./components.js";
 import { preferences, readAlerts, saveAlerts } from "./preferences.js";
 import { activities, activityPanel, activityRows } from "./activity.js";
@@ -50,6 +56,8 @@ const groups = { 0: "Painel", 1: "Operação", 4: "Administração" };
 const pending = () => db.checks.filter((r) => r.status === "Pendente");
 let alerts = readAlerts();
 function bell() {
+  if (SHEETS)
+    return `<button id="bell" aria-label="Pendências em aberto" data-go="6" data-status="Em aberto">${icon("bell")}${pendingCount(db) ? `<sup>${pendingCount(db)}</sup>` : ""}</button>`;
   const count = activities(db).filter(
     (a) => !a.done && alerts.includes(a.kind),
   ).length;
@@ -59,7 +67,7 @@ function shell() {
   $("header").innerHTML =
     `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${PRIVATE ? (SHEETS ? "HOMOLOGAÇÃO · LEITURA" : "HOMOLOGAÇÃO · DADOS FICTÍCIOS") : DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : SHEETS ? "CONSULTA LOCAL" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
   $("aside").innerHTML =
-    `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 3 && db ? `<b>${pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
+    `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i || (page === 6 && i === 3) ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 3 && db ? `<b>${SHEETS ? pendingCount(db) : pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
   icons();
 }
 function navigate(i, f = {}) {
@@ -86,6 +94,11 @@ const serviceDate = (value) =>
     : value;
 function refreshActivity() {
   filters.q = $("#activity-search").value;
+  if (page === 6) {
+    filters.status = $(".activity select").value;
+    $("#results").innerHTML = queueRows(db, filters);
+    return;
+  }
   filters.category = $(".activity select").value;
   $("#results").innerHTML = activityRows(db, user, filters);
 }
@@ -96,13 +109,13 @@ function list() {
   const options = (key) => unique(data.map((r) => r[key]));
   const action = report
     ? '<button type="button" id="export">Exportar CSV</button><button type="button" class="primary" id="print">Imprimir relatório</button>'
-    : checks
+    : checks && !SHEETS
       ? '<button type="button" class="primary" id="pending-only">Ver pendentes</button>'
       : allowed(user.role, "vehicle")
         ? '<button type="button" class="primary" id="add">Nova viatura</button>'
         : "";
   return `<section><form id="filters">
- ${listTools({ action, placeholder: report ? "Pesquisar defeitos" : checks ? "Pesquisar checklists" : "Pesquisar viaturas", name: report ? "category" : "status", options: report ? options("category") : checks ? ["Pendente", "Conferido"] : options("status"), value: filters.status, extras: true })}
+ ${listTools({ action, placeholder: report ? "Pesquisar defeitos" : checks ? "Pesquisar checklists" : "Pesquisar viaturas", name: report ? "category" : "status", options: report ? options("category") : checks && !SHEETS ? ["Pendente", "Conferido"] : options("status"), value: filters.status, extras: true })}
  <div id="advanced" hidden>
  ${select("prefix", "Viatura", options("prefix"))}
  ${report ? select("status", "Situação", options("status")) + select("repeat", "Recorrente", ["sim"], filters.repeat) : ""}
@@ -177,7 +190,7 @@ function results() {
     $("#advanced").querySelectorAll("input,select"),
   ).filter((el) => el.value).length;
   $("#more span").textContent = count || "";
-  if (page === 2)
+  if (page === 2 && !SHEETS)
     $("#pending-only").textContent =
       f.status === "Pendente" ? "Ver todos" : "Ver pendentes";
   const invalid = Boolean(f.start && f.end && f.start > f.end);
@@ -206,7 +219,7 @@ function results() {
   $("#results").innerHTML =
     (page === 4 ? printCriteria(f, filtered) : "") +
     (check
-      ? `<div class="review-summary"><span><b>${filtered.length}</b> checklists</span><span><b>${filtered.filter((r) => r.status === "Pendente").length}</b> aguardando conferência</span><span><b>${filtered.filter((r) => r.issue).length}</b> com relato de defeito</span></div>`
+      ? `<div class="review-summary"><span><b>${filtered.length}</b> checklists</span>${SHEETS ? "" : `<span><b>${filtered.filter((r) => r.status === "Pendente").length}</b> aguardando conferência</span>`}<span><b>${filtered.filter((r) => r.issue).length}</b> com relato de defeito</span></div>`
       : `<p>${filtered.length} registro(s) ${page === 4 ? " · " + unique(filtered.map((x) => x.prefix)).length + " viatura(s)" : ""}</p>`) +
     table(
       [
@@ -244,40 +257,49 @@ function results() {
 function render() {
   shell();
   main.innerHTML =
-    `<div class="heading"><h1>${pages[page]}</h1>${page === 0 ? `<span>${icon("calendar-days")}${new Date().toLocaleDateString("pt-BR", { dateStyle: "long", timeZone: "America/Manaus" })}</span><button id="reload" aria-label="Atualizar">${icon("refresh-cw")}</button>` : ""}</div>` +
-    (page === 0
-      ? dashboard(db, period, goal)
-      : page === 5
-        ? `<section class="settings"><h2>Ambiente</h2>${details([
-            ["Unidade", "24ª CICOM • PMAM"],
-            PRIVATE
-              ? ["Acesso", SHEETS ? "Somente leitura" : "Frota"]
-              : ["Perfil ativo", user.role],
-
-            [
-              "Google Workspace",
-              DEMO || (PRIVATE && !SHEETS)
-                ? "Sem integração ativa"
-                : SHEETS
-                  ? "Sheets · Somente leitura"
-                  : "Google Sheets · Base institucional",
-            ],
-            ["E-mails", "Desativados"],
-            [
-              "Dados",
+    `<div class="heading"><h1>${page === 6 ? "Pendências" : pages[page]}</h1>${page === 0 || page === 6 ? `<span>${icon("calendar-days")}${new Date().toLocaleDateString("pt-BR", { dateStyle: "long", timeZone: "America/Manaus" })}</span><button id="reload" aria-label="Atualizar">${icon("refresh-cw")}</button>` : ""}</div>` +
+    (page === 6
+      ? queuePanel(db, filters)
+      : page === 0
+        ? dashboard(db, period, goal)
+        : page === 5
+          ? `<section class="settings"><h2>Ambiente</h2>${details([
+              ["Unidade", "24ª CICOM • PMAM"],
               PRIVATE
-                ? SHEETS
-                  ? "Planilha vinculada"
-                  : "Fictícios · Supabase"
-                : DEMO
-                  ? "Somente neste navegador"
-                  : "Institucional",
-            ],
-          ])}<!--LOCAL_DOWNLOAD--></section>${PRIVATE ? "" : preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
-        : page === 3
-          ? activityPanel(db, filters)
-          : list());
-  if (page === 3) refreshActivity();
+                ? [
+                    "Acesso",
+                    SHEETS
+                      ? db.canCurate
+                        ? "Consulta e curadoria"
+                        : "Somente leitura"
+                      : "Frota",
+                  ]
+                : ["Perfil ativo", user.role],
+
+              [
+                "Google Workspace",
+                DEMO || (PRIVATE && !SHEETS)
+                  ? "Sem integração ativa"
+                  : SHEETS
+                    ? "Sheets · Somente leitura"
+                    : "Google Sheets · Base institucional",
+              ],
+              ["E-mails", "Desativados"],
+              [
+                "Dados",
+                PRIVATE
+                  ? SHEETS
+                    ? "Planilha vinculada"
+                    : "Fictícios · Supabase"
+                  : DEMO
+                    ? "Somente neste navegador"
+                    : "Institucional",
+              ],
+            ])}<!--LOCAL_DOWNLOAD--></section>${PRIVATE ? "" : preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
+          : page === 3
+            ? activityPanel(db, filters)
+            : list());
+  if (page === 3 || page === 6) refreshActivity();
   if ($("#filters")) results();
   icons();
 }
@@ -367,7 +389,9 @@ function detail(r, type, back) {
           value && typeof value === "object" ? JSON.stringify(value) : value,
         ]),
       ) +
-      `<h3>${icon("check-circle-2")} Conferência administrativa</h3>`;
+      (SHEETS
+        ? ""
+        : `<h3>${icon("check-circle-2")} Conferência administrativa</h3>`);
     if (r.review)
       html += details([
         ["Responsável", r.review.by],
@@ -482,6 +506,38 @@ document.addEventListener("click", (e) => {
     );
   if (b.id === "reload") return load();
   if (!db) return;
+  if (SHEETS && b.dataset.case) {
+    const item = db.curation.find((r) => r.id === b.dataset.case);
+    if (item) modal(item.prefix, queueDetail(item, db.canCurate));
+    return;
+  }
+  if (SHEETS && b.dataset.decide) {
+    const item = db.curation.find((r) => r.id === b.dataset.item);
+    if (!item || !db.canCurate) return;
+    const buttons = dialog.querySelectorAll("[data-decide]");
+    buttons.forEach((el) => (el.disabled = true));
+    request({
+      action: "curate",
+      id: item.id,
+      signature: item.signature,
+      version: item.version,
+      decision: b.dataset.decide,
+    })
+      .then(({ data }) => {
+        db = data;
+        dialog.close();
+        render();
+        clearTimeout(timer);
+        $("#toast").textContent = "Decisão registrada";
+        timer = setTimeout(() => ($("#toast").textContent = ""), 3000);
+      })
+      .catch((err) => {
+        const target = $("dialog [role=alert]") || $("#toast");
+        target.textContent = err.message;
+        buttons.forEach((el) => (el.disabled = false));
+      });
+    return;
+  }
   if (b.dataset.key) openActivity(b.dataset);
   if (go !== undefined)
     navigate(+go, {
@@ -655,5 +711,5 @@ load();
 
 if (SHEETS)
   setInterval(() => {
-    if (page === 0 && !dialog.open && !document.hidden) load();
+    if ((page === 0 || page === 6) && !dialog.open && !document.hidden) load();
   }, 300000);

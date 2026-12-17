@@ -35,10 +35,28 @@ export function snapshot(rows, fingerprint = expected) {
     const line = i + 2;
     const parsed = checklist73(header, cells, line, []);
     const serial = cells[0];
-    if (!Number.isFinite(serial) || serial < 36526 || serial > 109575)
-      parsed.reasons.push("Data de envio inválida");
+    const validDate =
+      Number.isFinite(serial) && serial >= 36526 && serial <= 109575;
+    if (!validDate) parsed.reasons.push("Data de envio inválida");
     if (parsed.reasons.length) {
-      review.push({ line, reasons: parsed.reasons });
+      review.push({
+        line,
+        reasons: parsed.reasons,
+        fingerprint: schema([
+          serial,
+          parsed.prefix,
+          parsed.reasons,
+          parsed.issue,
+        ]),
+        prefix: parsed.reasons.includes("Revisar viatura")
+          ? null
+          : parsed.prefix,
+        date: validDate
+          ? new Date(
+              Math.round((serial - 25569) * 86400000) + 4 * 3600000,
+            ).toISOString()
+          : null,
+      });
       continue;
     }
     // Sheets serial dates are local wall time. Both accepted zones are UTC-4 for this survey.

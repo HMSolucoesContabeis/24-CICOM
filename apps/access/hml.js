@@ -1,3 +1,4 @@
+import { curate } from "../sheets/curation.js";
 import { fleetRequest } from "./fleet.js";
 import { project } from "../sheets/panel.js";
 import { readSource, serviceClient } from "../sheets/source.js";
@@ -38,6 +39,7 @@ export function staging(
         apikey: key,
         ...(path.startsWith("/rest/v1/cicom_fleet_hml") ||
         path === "/rest/v1/rpc/cicom_sheet_session" ||
+        path === "/rest/v1/rpc/cicom_curation" ||
         path === "/rest/v1/rpc/cicom_accept_invitation" ||
         path === "/rest/v1/rpc/cicom_auth_limit"
           ? { "x-cicom-gate": gate, Prefer: "return=representation" }
@@ -565,7 +567,8 @@ export function staging(
         await member(s, id);
         if (!runtime.store && sessions.get(id) !== s) throw Error();
         if (readSheet) {
-          if (command) return reply(403, { error: denied });
+          if (command && (!runtime.host || command.action !== "curate"))
+            return reply(403, { error: denied });
           let snapshot;
           try {
             snapshot = project(await readSheet());
@@ -574,6 +577,21 @@ export function staging(
           }
           await member(s, id);
           if (!runtime.store && sessions.get(id) !== s) throw Error();
+          if (runtime.host) {
+            try {
+              const ok = await curate(snapshot.data, command, (body) =>
+                api("/rest/v1/rpc/cicom_curation", s.token, body),
+              );
+              if (!ok)
+                return reply(409, {
+                  error: "Atualize a fila antes de decidir.",
+                });
+            } catch {
+              if (command)
+                return reply(503, { error: "Curadoria indisponível" });
+              snapshot.data.curation = null;
+            }
+          }
           snapshot.user.name = s.name;
           return reply(200, snapshot);
         }

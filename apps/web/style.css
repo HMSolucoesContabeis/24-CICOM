@@ -1923,3 +1923,36 @@ td:last-child button:focus-visible {
     }
   }
 }
+.queue-card p {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 20px var(--pad);
+}
+.case-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 24px 0 12px;
+}
+.case-actions button {
+  min-height: 42px;
+  border: 1px solid var(--border);
+  padding: 8px 16px;
+  font-weight: 500;
+}
+.case-actions button:hover:not(.primary) {
+  background: var(--tint);
+}
+.case-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.case-actions + p {
+  font-size: 13px;
+}
+.queue .review-summary {
+  padding-inline: var(--pad);
+}
+.queue td:nth-child(3) {
+  min-width: 220px;
+}
