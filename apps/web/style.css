@@ -152,6 +152,9 @@ nav small {
   font-weight: 500;
   color: var(--surface);
 }
+.mode:empty {
+  padding: 0;
+}
 .mode {
   margin-left: auto;
   color: var(--surface);

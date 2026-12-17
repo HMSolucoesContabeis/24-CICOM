@@ -66,7 +66,7 @@ function bell() {
 }
 function shell() {
   $("header").innerHTML =
-    `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${PRIVATE ? (SHEETS ? "HOMOLOGAÇÃO · LEITURA" : "HOMOLOGAÇÃO · DADOS FICTÍCIOS") : DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : SHEETS ? "CONSULTA LOCAL" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
+    `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${PRIVATE ? (SHEETS ? "" : "DADOS FICTÍCIOS") : DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : SHEETS ? "CONSULTA LOCAL" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
   $("aside").innerHTML =
     `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i || (page === 6 && i === 3) ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 3 && db ? `<b>${SHEETS ? pendingCount(db) : pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
   icons();
@@ -132,18 +132,19 @@ function printCriteria(f, records) {
     f.end && "Até " + format(f.end),
     f.prefix && "Viatura " + f.prefix,
     f.category && "Categoria " + f.category,
-    f.status && "Situação " + f.status,
+    f.status && f.status !== "Defeito relatado" && "Situação " + f.status,
     f.repeat && "Somente recorrentes",
     f.q.trim() && "Busca “" + f.q.trim() + "”",
   ].filter(Boolean);
   const vehicles = new Set(records.map((r) => r.prefix)).size;
   const status = records[0]?.status;
   const uniform = status && records.every((r) => r.status === status);
-  if (uniform && !f.status) criteria.push(status);
+  if (uniform && !f.status && status !== "Defeito relatado")
+    criteria.push(status);
   const environment = PRIVATE
     ? SHEETS
-      ? "Homologação"
-      : "Homologação · Dados fictícios"
+      ? ""
+      : "Dados fictícios"
     : DEMO
       ? "Demonstração · Dados fictícios"
       : "Monitoramento da frota";
@@ -180,7 +181,7 @@ function summaryMarkup(records, head) {
     .filter(Boolean)
     .join(" · ");
   return `<div class="print-summary"><table><colgroup><col><col><col><col></colgroup>
-    <thead><tr><th colspan="4"><div class="p4-title">${title}</div><small>${esc(context)}</small></th></tr>
+    <thead><tr><th colspan="4"><div class="p4-title">${title}</div>${context ? `<small>${esc(context)}</small>` : ""}</th></tr>
     <tr><th>Categoria</th><th>Ocorrência</th><th>Descrição</th><th>Data<small>Último relato</small></th></tr></thead>
     <tbody>${rows.join("")}</tbody></table></div>`;
 }
