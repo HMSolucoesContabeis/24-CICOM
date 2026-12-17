@@ -8,7 +8,7 @@ import {
   stamp,
   timeline,
 } from "./components.js";
-import { activity, distribution } from "./charts.js";
+import { activity, distribution, responseRing } from "./charts.js";
 import { recurring } from "../../packages/core/index.js";
 const drawing = `<svg aria-hidden="true" class="drawing" viewBox="0 0 240 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
 <path opacity=".5" d="M3 102h233M10 95h217M20 20v90M219 20v90M9 28h223M10 51h221" stroke-dasharray="3 4"/>
@@ -24,7 +24,7 @@ export function dashboard(db, n, goal) {
    SHEETS
      ? `<div class="sheet-summary">
  <div class="summary-title"><h3>Respostas do formulário</h3><small>${icon("clock-3")} Consulta em ${stamp(db.updated)} · Manaus</small></div>
- <dl class="sheet-totals">
+ <div class="response-chart">${responseRing(db.summary)}<dl class="sheet-totals">
  ${[
    ["Recebidas", db.summary.total],
    ["Incluídas", db.summary.aptas],
@@ -36,7 +36,7 @@ export function dashboard(db, n, goal) {
        `<div><dt>${label}</dt><dd>${Number(value).toLocaleString("pt-BR")}</dd></div>`,
    )
    .join("")}
- </dl>
+ </dl></div>
  <p>A planilha não informa a situação das viaturas nem as conferências administrativas.</p>
  ${db.review.length ? `<details><summary>Linhas para revisão</summary>${db.review.map((x) => `<p>Linha ${x.line} · ${esc(x.reasons.join(", "))}</p>`).join("")}</details>` : ""}</div>`
      : distribution(v)

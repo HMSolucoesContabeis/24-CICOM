@@ -82,6 +82,10 @@ if (hml)
     if (params.has("activate") || params.has("recovery")) location.reload();
   });
 let recoveryEmail = "";
+const invitation =
+  hml && /^#convite=[a-f0-9]{64}$/.test(location.hash)
+    ? location.hash.slice(9)
+    : undefined;
 const activation =
   hml && new URLSearchParams(location.hash.slice(1)).has("activate");
 if (activation) screens.reset[0] = "Ativar acesso à frota";
@@ -134,7 +138,7 @@ function continueRegistration(email, password) {
       const response = await fetch("/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, invitation }),
       });
       const result = await response.json();
       if (!button.isConnected) return;
@@ -286,6 +290,7 @@ function show(step) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...body,
+            ...(step === "login" ? { invitation } : {}),
             ...(step === "reset" && authCode ? { authCode } : {}),
             token,
             ...(step === "reset" && activation ? { activation: true } : {}),
@@ -313,13 +318,15 @@ function show(step) {
   };
 }
 show(
-  failed || firstPassword
-    ? "recover"
-    : signup
-      ? "confirmation"
-      : token || authCode
-        ? "reset"
-        : "login",
+  invitation
+    ? "register"
+    : failed || firstPassword
+      ? "recover"
+      : signup
+        ? "confirmation"
+        : token || authCode
+          ? "reset"
+          : "login",
 );
 if (signup && !failed && confirmationChannel) {
   confirmationChannel.onmessage = (e) => {

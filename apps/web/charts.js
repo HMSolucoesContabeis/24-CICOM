@@ -14,21 +14,8 @@ export function distribution(vehicles) {
       tone: ["success", "info", "danger"][i],
     };
   });
-  let offset = 0;
-  const segments = items
-    .map(({ share, tone }) => {
-      if (!share) return "";
-      const gap = share === 100 ? 0 : Math.min(0.7, share / 6);
-      const length = share - gap;
-      const slice = `<circle cx="60" cy="60" r="52" pathLength="100" stroke="var(--${tone})" stroke-dasharray="${length} ${100 - length}" stroke-dashoffset="${-offset - gap / 2}"/>`;
-      offset += share;
-      return slice;
-    })
-    .join("");
   return `<div class="breakdown">
- <div class="ring" aria-hidden="true"><svg viewBox="0 0 120 120" fill="none" stroke-width="13">
- ${segments || '<circle cx="60" cy="60" r="52" stroke="var(--border)"/>'}</svg>
- <div>${items[0].percent}<small>em operação</small></div></div>
+ ${ring(items, items[0].percent, "em operação")}
  ${items.map(({ label, count, percent, tone }, i) => `<button class="tile ${tone}" data-go="${i === 1 ? 3 : 1}" data-maintenance="${i === 1 ? "yes" : ""}" data-status="${i === 1 ? "" : label}"><span>${label}</span><strong>${count}</strong><small>${percent}</small></button>`).join("")}</div>`;
 }
 
@@ -72,4 +59,36 @@ export function activity(rows, n, goal) {
    )
    .join("")}
  </div>`;
+}
+
+function ring(items, center, caption) {
+  let offset = 0;
+  const segments = items
+    .map(({ share, tone }) => {
+      if (!share) return "";
+      const gap = share === 100 ? 0 : Math.min(0.7, share / 6);
+      const length = share - gap;
+      const slice = `<circle cx="60" cy="60" r="52" pathLength="100" stroke="var(--${tone})" stroke-dasharray="${length} ${100 - length}" stroke-dashoffset="${-offset - gap / 2}"/>`;
+      offset += share;
+      return slice;
+    })
+    .join("");
+  return `<div class="ring" aria-hidden="true"><svg viewBox="0 0 120 120" fill="none" stroke-width="13">
+ ${segments || '<circle cx="60" cy="60" r="52" stroke="var(--border)"/>'}</svg>
+ <div>${center}<small>${caption}</small></div></div>`;
+}
+
+export function responseRing({ total, aptas, revisar }) {
+  const included = total ? (aptas * 100) / total : 0;
+  const percent = total
+    ? included.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%"
+    : "—";
+  return ring(
+    [
+      { share: included, tone: "success" },
+      { share: total ? (revisar * 100) / total : 0, tone: "danger" },
+    ],
+    percent,
+    "incluídas",
+  );
 }

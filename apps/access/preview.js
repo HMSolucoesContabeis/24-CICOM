@@ -1,3 +1,4 @@
+import { exposed } from "./password-check.js";
 import { readPrivateSheet } from "../sheets/vercel.js";
 import { staging } from "./hml.js";
 import { sharedStore } from "./store.js";
@@ -35,6 +36,7 @@ export default async function preview(req, res) {
       );
       const server = staging(key, fetch, readPrivateSheet, gate, {
         host: VERCEL_URL,
+        passwordCheck: exposed,
         asset: (path) => assets[path],
         store: sharedStore({ key, gate, seal }),
       });

@@ -38,6 +38,7 @@ export function staging(
         apikey: key,
         ...(path.startsWith("/rest/v1/cicom_fleet_hml") ||
         path === "/rest/v1/rpc/cicom_sheet_session" ||
+        path === "/rest/v1/rpc/cicom_accept_invitation" ||
         path === "/rest/v1/rpc/cicom_auth_limit"
           ? { "x-cicom-gate": gate, Prefer: "return=representation" }
           : {}),
@@ -228,6 +229,7 @@ export function staging(
         activation,
         authCode,
         recoveryProof,
+        invitation,
         code,
         interaction,
         version,
@@ -278,6 +280,26 @@ export function staging(
         if (s?.token)
           await api("/auth/v1/logout?scope=local", s.token, {}).catch(() => {});
         return reply(200, { step: "login" });
+      }
+      if (
+        runtime.passwordCheck &&
+        (path === "/register" || path === "/reset") &&
+        typeof password === "string" &&
+        password.length >= 12 &&
+        Buffer.byteLength(password) <= 72
+      ) {
+        try {
+          if (await runtime.passwordCheck(password))
+            return reply(400, {
+              error:
+                "Esta senha apareceu em vazamentos. Escolha outra senha exclusiva.",
+            });
+        } catch {
+          return reply(503, {
+            error:
+              "Não foi possível verificar a segurança da senha. Tente novamente em instantes.",
+          });
+        }
       }
       if (path === "/register") {
         if (
@@ -513,6 +535,15 @@ export function staging(
           idle: now + 900000,
         };
         try {
+          if (
+            runtime.inviteAccess &&
+            typeof invitation === "string" &&
+            /^[a-f0-9]{64}$/.test(invitation)
+          ) {
+            await api("/rest/v1/rpc/cicom_accept_invitation", account.token, {
+              secret: invitation,
+            });
+          }
           await member(account);
         } catch (e) {
           await api("/auth/v1/logout?scope=local", account.token, {}).catch(
