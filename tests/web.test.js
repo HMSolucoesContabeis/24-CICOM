@@ -138,6 +138,13 @@ test("fluxos de administração e responsividade", async (t) => {
   assert(await p.isHidden("header"));
   assert(await p.isVisible(".report-counts"));
   assert(await p.isHidden("#results th:last-child"));
+  const statuses = await p
+    .locator("#results tbody td:nth-child(5)")
+    .allTextContents();
+  assert.equal(
+    await p.isVisible("#results th:nth-child(5)"),
+    new Set(statuses).size > 1,
+  );
   assert.equal(
     Number(await p.textContent(".report-counts b")),
     await p.locator("#results tbody tr").count(),

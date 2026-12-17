@@ -136,12 +136,21 @@ function printCriteria(f, records) {
     f.q.trim() && "Busca “" + f.q.trim() + "”",
   ].filter(Boolean);
   const vehicles = new Set(records.map((r) => r.prefix)).size;
-  const open = records.filter((r) => r.status !== "Liberada").length;
-  return `<div class="report-head">
-    <div class="report-brand"><strong>24ª CICOM</strong> Polícia Militar do Amazonas <span>${PRIVATE ? (SHEETS ? "Homologação · Leitura" : "Homologação · Dados fictícios") : DEMO ? "Demonstração · Dados fictícios" : "Monitoramento da frota"}</span></div>
-    <div class="report-title">Relatório de defeitos<small>Emitido em Manaus<br><time>${fullStamp(Date.now())}</time></small></div>
-    <div class="print-criteria">${esc(criteria.join(" · ") || "Todos os registros")}</div>
-    <div class="report-counts"><span>Registros <b>${records.length}</b></span><span>Viaturas <b>${vehicles}</b></span><span>Em aberto <b>${open}</b></span><span>Encerrados <b>${records.length - open}</b></span></div>
+  const status = records[0]?.status;
+  const uniform = status && records.every((r) => r.status === status);
+  if (uniform && !f.status) criteria.push(status);
+  const environment = PRIVATE
+    ? SHEETS
+      ? "Homologação"
+      : "Homologação · Dados fictícios"
+    : DEMO
+      ? "Demonstração · Dados fictícios"
+      : "Monitoramento da frota";
+  return `<div class="report-head${uniform ? " single-status" : ""}">
+    <div class="report-brand"><strong>24ª CICOM</strong> Polícia Militar do Amazonas <span>${environment}</span></div>
+    <div class="report-title">Relatório de defeitos<small>Emissão · Manaus<time>${fullStamp(Date.now())}</time></small></div>
+    <div class="report-counts"><span><b>${records.length}</b> ${records.length === 1 ? "registro" : "registros"} · <b>${vehicles}</b> ${vehicles === 1 ? "viatura" : "viaturas"}</span>
+    <span class="print-criteria">${esc(criteria.join(" · "))}</span></div>
   </div>`;
 }
 window.addEventListener("beforeprint", () => {

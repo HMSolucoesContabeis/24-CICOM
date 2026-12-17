@@ -1653,62 +1653,56 @@ td:last-child button:focus-visible {
   }
   .report-brand,
   .report-title,
-  .report-counts,
-  .report-counts span {
+  .report-counts {
     display: flex;
     align-items: center;
+    gap: 3mm;
   }
   .report-brand {
-    gap: 3mm;
-    font-size: 9pt;
-    border-left: 1mm solid var(--accent);
-    padding-left: 3mm;
+    padding-bottom: 2mm;
+    border-bottom: 2pt solid currentColor;
+    font-size: 8pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
   .report-brand strong {
-    font-size: 12pt;
-    font-weight: 600;
+    font-size: 10pt;
+    padding-right: 3mm;
+    border-right: 1px solid var(--primary);
   }
   .report-brand span,
-  .report-title small {
+  .report-title small,
+  .print-criteria {
     margin-left: auto;
-    font-size: 8.5pt;
     color: var(--primary);
-    font-weight: 400;
     text-align: right;
   }
   .report-title {
-    margin: 8mm 0 2mm;
-    font-size: 21pt;
-    font-weight: 500;
+    margin: 5mm 0 2mm;
+    font-size: 19pt;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  .report-title small {
+    font-size: 8pt;
+    font-weight: 400;
+    letter-spacing: normal;
   }
   .report-title time {
-    font-weight: 500;
-    color: var(--secondary);
-  }
-  .print-criteria {
+    display: block;
     font-size: 9pt;
-    color: var(--primary);
-    overflow-wrap: anywhere;
+    color: var(--secondary);
   }
   .report-counts {
-    margin: 6mm 0;
-    border-block: 1px solid var(--border);
-    padding-block: 3mm;
-  }
-  .report-counts span {
-    flex: 1;
-    justify-content: space-between;
-    padding-inline: 4mm;
+    margin-bottom: 5mm;
     font-size: 9pt;
-    color: var(--primary);
+    flex-wrap: wrap;
   }
-  .report-counts span + span {
-    border-left: 1px solid var(--border);
+  .print-criteria {
+    overflow-wrap: anywhere;
   }
-  .report-counts b {
-    font-size: 14pt;
-    font-weight: 500;
-    color: var(--secondary);
+  .single-status ~ .scroll :is(th, td):nth-child(5) {
+    display: none;
   }
   .report-head ~ .scroll table {
     table-layout: fixed;
@@ -1721,29 +1715,39 @@ td:last-child button:focus-visible {
     break-inside: avoid;
   }
   #results:has(.report-head) :is(td, th) {
-    padding: 3mm 2mm;
+    padding: 2.6mm 1.5mm;
     white-space: normal;
     overflow-wrap: anywhere;
-    font-size: 9pt;
-    line-height: 1.4;
+    font-size: 9.5pt;
+    line-height: 1.35;
     vertical-align: top;
-    color: var(--secondary);
+    color: #182635;
+    font-variant-numeric: tabular-nums;
   }
-  .report-head ~ .scroll th {
+  #results:has(.report-head) th {
     border-block: 1px solid var(--primary);
-    background: var(--background);
+    background: transparent;
+    font-size: 8pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
-  .report-head ~ .scroll th:nth-child(1) {
+  #results:has(.report-head) :is(td, th):first-child {
+    padding-left: 0;
     width: 15%;
+    font-weight: 600;
+  }
+  #results:has(.report-head) td:nth-child(2) {
+    font-size: 8.5pt;
+    color: var(--primary);
   }
   .report-head ~ .scroll th:nth-child(2) {
-    width: 18%;
+    width: 19%;
   }
   .report-head ~ .scroll th:nth-child(3) {
-    width: 18%;
+    width: 19%;
   }
   .report-head ~ .scroll th:nth-child(5) {
-    width: 21%;
+    width: 18%;
   }
   .report-head ~ .scroll .badge {
     color: var(--secondary);
