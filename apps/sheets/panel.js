@@ -18,9 +18,32 @@ export function project({ db, summary, review }) {
       original: {},
     }),
   );
-  const vehicles = [...new Set(checks.map((c) => c.prefix))]
-    .sort()
-    .map((prefix) => ({ id: prefix, prefix, status: "Não informada" }));
+  const byPrefix = new Map();
+  for (const check of checks) {
+    const { prefix, date, status } = check;
+    if (!byPrefix.has(prefix)) {
+      const model = /^(S10|SPIN)-[0-9]+$/.exec(prefix)?.[1];
+      byPrefix.set(prefix, {
+        id: prefix,
+        prefix,
+        model: model === "SPIN" ? "Spin" : model || "",
+        date,
+        status,
+        checkCount: 0,
+        reportCount: 0,
+      });
+    }
+    const vehicle = byPrefix.get(prefix);
+    vehicle.checkCount++;
+    if (date > vehicle.date) Object.assign(vehicle, { date, status });
+  }
+  for (const fault of db.faults) {
+    const vehicle = byPrefix.get(fault.prefix);
+    if (vehicle) vehicle.reportCount++;
+  }
+  const vehicles = Array.from(byPrefix.values()).sort((a, b) =>
+    a.prefix.localeCompare(b.prefix),
+  );
   return {
     user: { role: "Consulta", name: "Consulta local" },
     data: {

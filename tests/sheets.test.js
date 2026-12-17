@@ -98,9 +98,44 @@ test("painel local exige sessão, não grava e restringe os campos enviados", as
   assert.equal(new URL(p.url()).hash, "");
   assert.match(await p.innerText("main"), /Viaturas observadas/);
   assert.equal(await p.textContent(".total strong"), "1");
+  await p.click(".total");
+  const vehicle = await p.innerText("#results tbody");
+  assert.match(vehicle, /DEM-1234/);
+  assert.match(vehicle, /01\/01\/2024/);
+  assert.match(vehicle, /Com relato/);
+  await p.click("#results button");
+  assert.doesNotMatch(await p.innerText("dialog"), /Invalid Date/);
+  assert.match(await p.innerText("dialog"), /Situação operacional/);
+  await p.click("#close");
   await p.click('nav [data-go="2"]');
   await p.click("#results button");
   assert.equal(await p.locator("dialog form").count(), 0);
   assert.equal(await p.evaluate(() => localStorage.length), 0);
   assert.deepEqual(errors, []);
+});
+
+test("Viaturas consolida por prefixo, separa relatos e usa o último envio válido", async () => {
+  const { project } = await import("../apps/sheets/panel.js");
+  const first = [...row];
+  first[1] = "SPIN - 5555";
+  const data = snapshot(
+    [
+      header,
+      [45294, "SPIN-5555"],
+      first,
+      [45293, "VTR-45"],
+      ["inválida", "SPIN-5555"],
+    ],
+    hash,
+  );
+  data.db.checks.reverse();
+  const { vehicles } = project(data).data;
+  assert.equal(vehicles.length, 2);
+  assert.equal(vehicles[0].model, "Spin");
+  assert.equal(vehicles[0].checkCount, 2);
+  assert.equal(vehicles[0].reportCount, 2);
+  assert.equal(vehicles[0].date, "2024-01-03T04:00:00.000Z");
+  assert.equal(vehicles[0].status, "Sem relato");
+  assert.equal(vehicles[1].model, "");
+  assert.equal(vehicles[1].reportCount, 0);
 });

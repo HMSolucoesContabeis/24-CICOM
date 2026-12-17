@@ -117,12 +117,12 @@ function list() {
         ? '<button type="button" class="primary" id="add">Nova viatura</button>'
         : "";
   return `<section><form id="filters">
- ${listTools({ action, placeholder: report ? "Pesquisar defeitos" : checks ? "Pesquisar checklists" : "Pesquisar viaturas", name: report ? "category" : "status", options: report ? options("category") : checks && !SHEETS ? ["Pendente", "Conferido"] : options("status"), value: filters.status, extras: true })}
+ ${listTools({ action, placeholder: report ? "Pesquisar defeitos" : checks ? "Pesquisar checklists" : "Pesquisar viaturas", name: report ? "category" : "status", options: report ? options("category") : checks && !SHEETS ? ["Pendente", "Conferido"] : options("status"), value: filters.status, lastCheck: SHEETS && page === 1, extras: true })}
  <div id="advanced" hidden>
  ${select("prefix", "Viatura", options("prefix"))}
  ${report ? select("status", "Situação", options("status")) + select("repeat", "Recorrente", ["sim"], filters.repeat) : ""}
  ${checks ? select("issue", "Possível defeito", ["Com relato", "Sem relato"]) + select("shift", "Turno", unique(data.map((r) => r.shift || "Não informado"))) : ""}
- ${input("start", checks ? "Envio de" : "De", filters.start, "date")}${input("end", "Até", filters.end, "date")}
+ ${input("start", checks ? "Envio de" : SHEETS && page === 1 ? "Último envio de" : "De", filters.start, "date")}${input("end", "Até", filters.end, "date")}
  ${report ? '<div class="tools"><button type="button" data-days="1">Hoje</button><button type="button" data-days="7">7 dias</button><button type="button" data-days="30">30 dias</button><button type="button" data-days="week">Esta semana</button><button type="button" data-days="month">Este mês</button></div>' : ""}
  <button type="button" data-go="${page}">Limpar filtros</button></div></form><div id="results"></div></section>`;
 }
@@ -272,6 +272,12 @@ function results() {
   const vehicle = page === 1,
     check = page === 2;
   if (check) filtered.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  const fleet = vehicle && SHEETS;
+  const confirmed = new Map();
+  if (fleet)
+    for (const item of db.curation || [])
+      if (item.status === "Confirmada")
+        confirmed.set(item.prefix, (confirmed.get(item.prefix) || 0) + 1);
   $("#results").innerHTML =
     (page === 4 ? printCriteria(f, filtered) : "") +
     (check
@@ -280,35 +286,51 @@ function results() {
     table(
       [
         "Viatura",
-        ...(vehicle
-          ? ["Identificação", "Modelo", "Observações"]
-          : check
-            ? ["Envio", "Motorista", "Possível defeito", "Serviço", "Turno"]
-            : ["Registro", "Categoria", "Problema"]),
-        "Situação",
+        ...(fleet
+          ? [
+              "Modelo",
+              "Último envio",
+              "Checklists",
+              "Relatos",
+              "Pendências confirmadas",
+            ]
+          : vehicle
+            ? ["Identificação", "Modelo", "Observações"]
+            : check
+              ? ["Envio", "Motorista", "Possível defeito", "Serviço", "Turno"]
+              : ["Registro", "Categoria", "Problema"]),
+        fleet ? "Último checklist" : "Situação",
         "Detalhes",
       ],
       filtered.map((r) => [
         esc(r.prefix),
-        ...(vehicle
+        ...(fleet
           ? [
-              esc(r.identification) || "—",
               esc(r.model) || "—",
-              `<span class="grid-excerpt">${esc(r.notes) || "—"}</span>`,
+              fullStamp(r.date),
+              r.checkCount,
+              r.reportCount,
+              confirmed.get(r.prefix) || 0,
             ]
-          : check
+          : vehicle
             ? [
-                fullStamp(r.date),
-                esc(r.driver),
-                gridIssue(r.issue),
-                esc(serviceDate(r.service)) || "—",
-                `<span class="grid-shift">${esc(r.shift) || "—"}</span>`,
+                esc(r.identification) || "—",
+                esc(r.model) || "—",
+                `<span class="grid-excerpt">${esc(r.notes) || "—"}</span>`,
               ]
-            : [
-                fullStamp(r.date),
-                esc(r.category),
-                `<span class="screen-issue">${gridIssue(r.issue)}${repeat.has(r) ? '<span class="grid-topic">Recorrente</span>' : ""}</span><span class="print-issue">${esc(r.issue)}${repeat.has(r) ? " · Recorrente" : ""}</span>`,
-              ]),
+            : check
+              ? [
+                  fullStamp(r.date),
+                  esc(r.driver),
+                  gridIssue(r.issue),
+                  esc(serviceDate(r.service)) || "—",
+                  `<span class="grid-shift">${esc(r.shift) || "—"}</span>`,
+                ]
+              : [
+                  fullStamp(r.date),
+                  esc(r.category),
+                  `<span class="screen-issue">${gridIssue(r.issue)}${repeat.has(r) ? '<span class="grid-topic">Recorrente</span>' : ""}</span><span class="print-issue">${esc(r.issue)}${repeat.has(r) ? " · Recorrente" : ""}</span>`,
+                ]),
         badge(r.status),
         `<button data-id="${esc(r.id)}">Abrir</button>`,
       ]),
@@ -406,18 +428,42 @@ function detail(r, type, back) {
           : !["review", "reopen"].includes(e.action) &&
             e.status !== "Conferido"),
   );
-  let html = badge(r.status) + details([["Registro", fullStamp(r.date)]]);
+  const fleet = SHEETS && type === 1;
+  let html = fleet
+    ? details([
+        ["Modelo pelo prefixo", r.model || "—"],
+        ["Último checklist", fullStamp(r.date) + " · " + r.status],
+        ["Checklists", r.checkCount],
+        ["Relatos de defeito", r.reportCount],
+        ["Situação operacional", "Não informada na origem"],
+      ])
+    : badge(r.status) + details([["Registro", fullStamp(r.date)]]);
   if (type === 1) {
-    html += details([
-      ["Identificação", r.identification],
-      ["Modelo", r.model],
-      ["Observações", r.notes],
-    ]);
+    if (fleet) {
+      const cases = (db.curation || []).filter(
+        (c) => c.prefix === r.prefix && c.status === "Confirmada",
+      );
+      html += `<h3>Pendências confirmadas (${cases.length})</h3>`;
+      if (cases.length)
+        html += table(
+          ["Categoria", "Descrição", "Detalhes"],
+          cases.map((c) => [
+            esc(c.category),
+            gridIssue(c.description),
+            `<button data-case="${esc(c.id)}">Abrir</button>`,
+          ]),
+        );
+    } else
+      html += details([
+        ["Identificação", r.identification],
+        ["Modelo", r.model],
+        ["Observações", r.notes],
+      ]);
     if (allowed(user.role, "editVehicle"))
       html += `<button class="primary" data-edit="${esc(r.id)}">Editar cadastro</button>`;
     for (const [label, data] of [
       ["Checklists", db.checks],
-      ["Defeitos e manutenção", db.faults],
+      [fleet ? "Relatos de defeito" : "Defeitos e manutenção", db.faults],
     ])
       html +=
         `<h3>${label}</h3>` +
@@ -568,7 +614,13 @@ document.addEventListener("click", (e) => {
   if (!db) return;
   if (SHEETS && b.dataset.case) {
     const item = db.curation.find((r) => r.id === b.dataset.case);
-    if (item) modal(item.prefix, queueDetail(item, db.canCurate));
+    if (item)
+      modal(
+        item.prefix,
+        (page === 1
+          ? `<button data-return="${esc(item.prefix)}">← Voltar à viatura</button>`
+          : "") + queueDetail(item, db.canCurate),
+      );
     return;
   }
   if (SHEETS && b.dataset.decide) {

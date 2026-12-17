@@ -128,12 +128,13 @@ export function listTools({
   options,
   value,
   extras = false,
+  lastCheck = false,
 }) {
   const category = name === "category";
   return `<div class="activity-tools">${action}
  <input type="search" name="q" ${extras ? "" : 'id="activity-search"'} aria-label="${placeholder}" placeholder="${placeholder}" value="${esc(query)}">
- <label><select name="${name}" aria-label="Filtrar por ${category ? "categoria" : "situação"}">
- <option value="">${category ? "Todas as categorias" : "Todas as situações"}</option>
+ <label><select name="${name}" aria-label="Filtrar por ${category ? "categoria" : lastCheck ? "último checklist" : "situação"}">
+ <option value="">${category ? "Todas as categorias" : lastCheck ? "Último checklist" : "Todas as situações"}</option>
  ${options.map((x) => `<option ${x === value ? "selected" : ""}>${esc(x)}</option>`).join("")}
  </select></label>
  ${extras ? `<button id="more" type="button" aria-label="Mais filtros" title="Mais filtros" aria-expanded="false" aria-controls="advanced">${icon("sliders-horizontal")}<span></span></button>` : ""}
