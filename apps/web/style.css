@@ -1974,6 +1974,17 @@ td:last-child button:focus-visible {
 @page p4 {
   size: A4 portrait;
   margin: 10mm 10mm 16mm;
+  @top-left {
+    content: var(--p4-issued, "");
+    font: 8pt sans-serif;
+    color: #142d4c;
+  }
+  @top-right {
+    content: "Monitoramento da frota | 24ª CICOM";
+    text-align: right;
+    font: 8pt sans-serif;
+    color: #142d4c;
+  }
   @bottom-left {
     content: none;
   }
@@ -2053,33 +2064,8 @@ td:last-child button:focus-visible {
     margin-top: 0.6mm;
   }
   .p4-title {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6mm;
     font:
       18pt Georgia,
       serif;
-  }
-  .pm-mark {
-    display: grid;
-    place-items: center;
-    background: #306ec0;
-    color: white;
-    width: 8mm;
-    height: 9mm;
-    font: bold 7pt sans-serif;
-    clip-path: polygon(
-      0 10%,
-      23% 13%,
-      50% 0,
-      77% 13%,
-      100% 10%,
-      94% 66%,
-      82% 81%,
-      50% 100%,
-      18% 81%,
-      6% 66%
-    );
   }
 }

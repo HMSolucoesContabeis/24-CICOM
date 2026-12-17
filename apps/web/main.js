@@ -158,7 +158,6 @@ function summaryMarkup(records, head) {
   const { start, end } = $("#filters").elements;
   const weekly = end.valueAsNumber - start.valueAsNumber === 6 * 86400000;
   const title = weekly ? "Relatório Semanal P4" : "Relatório P4";
-  const shield = '<span class="pm-mark" aria-hidden="true">PM</span>';
   const rows = [];
   for (const [prefix, group] of summarize(records)) {
     for (const r of group.values()) {
@@ -181,12 +180,13 @@ function summaryMarkup(records, head) {
     .filter(Boolean)
     .join(" · ");
   return `<div class="print-summary"><table><colgroup><col><col><col><col></colgroup>
-    <thead><tr><th colspan="4"><div class="p4-title">${shield}${title}${shield}</div><small>${esc(context)}</small></th></tr>
+    <thead><tr><th colspan="4"><div class="p4-title">${title}</div><small>${esc(context)}</small></th></tr>
     <tr><th>Categoria</th><th>Ocorrência</th><th>Descrição</th><th>Data<small>Último relato</small></th></tr></thead>
     <tbody>${rows.join("")}</tbody></table></div>`;
 }
 function clearSummary() {
   $(".print-summary")?.remove();
+  document.documentElement.style.removeProperty("--p4-issued");
 }
 window.addEventListener("afterprint", clearSummary);
 window.addEventListener("beforeprint", () => {
@@ -194,8 +194,13 @@ window.addEventListener("beforeprint", () => {
   const head = $(".report-head");
   if (!head) return;
   head.querySelector("time").textContent = fullStamp(Date.now());
-  if ($("#format-print").value === "summary" && reportRows.length)
+  if ($("#format-print").value === "summary" && reportRows.length) {
+    document.documentElement.style.setProperty(
+      "--p4-issued",
+      JSON.stringify(head.querySelector("time").textContent),
+    );
     head.insertAdjacentHTML("afterend", summaryMarkup(reportRows, head));
+  }
 });
 let reportRows = [];
 const repeatSet = () => new Set(recurring(db.faults));
