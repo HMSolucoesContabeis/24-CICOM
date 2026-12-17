@@ -81,6 +81,7 @@ export function staging(
       "/rest/v1/cicom_memberships?select=user_id,unit",
       s.token,
     );
+    if (rows.length === 0) throw Object.assign(Error(), { noAccess: true });
     if (
       rows.length !== 1 ||
       rows[0].user_id !== s.uid ||
@@ -412,10 +413,27 @@ export function staging(
         password
       ) {
         if (s) await sessions.delete(id);
-        const auth = await api("/auth/v1/token?grant_type=password", null, {
-          email,
-          password,
-        });
+        let auth;
+        try {
+          auth = await api("/auth/v1/token?grant_type=password", null, {
+            email: email.trim(),
+            password,
+          });
+        } catch (e) {
+          if (e.status === 400)
+            return reply(401, {
+              error:
+                "Confira o e-mail e a senha do aplicativo. Se já tinha conta, criar outra não altera sua senha. Use “Esqueci minha senha”.",
+            });
+          if (e.status === 429)
+            return reply(429, {
+              error: "Muitas tentativas. Aguarde antes de entrar novamente.",
+            });
+          return reply(503, {
+            error:
+              "Não foi possível validar o acesso agora. Tente novamente em instantes.",
+          });
+        }
         const account = {
           ...credentials(auth, auth.user?.id),
           version: randomBytes(16).toString("hex"),
@@ -425,11 +443,17 @@ export function staging(
         };
         try {
           await member(account);
-        } catch {
+        } catch (e) {
           await api("/auth/v1/logout?scope=local", account.token, {}).catch(
             () => {},
           );
-          throw Error();
+          if (e.noAccess)
+            return reply(403, {
+              error: "Conta sem acesso à frota. Solicite a liberação ao P4.",
+            });
+          return reply(503, {
+            error: "Não foi possível verificar a autorização. Tente novamente.",
+          });
         }
         return issue(account, 43200, "active");
       }

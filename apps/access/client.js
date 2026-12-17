@@ -51,7 +51,7 @@ if (hml) {
   ];
   screens.registered = [
     "Confira seu e-mail",
-    "<p>Se o cadastro for novo, abra o link de confirmação enviado ao seu e-mail. Depois, solicite a liberação ao P4.</p><p>Já tem conta? Entre ou recupere sua senha.</p>",
+    "<p>Se o cadastro for novo, abra o link de confirmação enviado ao seu e-mail. Depois, solicite a liberação ao P4.</p><p>Se já tem conta, o cadastro não muda sua senha nem envia outra confirmação. Volte ao login e use “Esqueci minha senha”.</p>",
     "Voltar ao login",
   ];
   screens.confirmation = [
@@ -134,6 +134,8 @@ function show(step) {
     form.querySelector(".link").onclick = () => {
       token = "";
       authCode = "";
+      if (hml && step === "login")
+        recoveryEmail = form.querySelector("#email").value.trim();
       show(step === "login" || step === "sent" ? "recover" : "login");
     };
   form.onsubmit = async (event) => {
@@ -196,10 +198,7 @@ function show(step) {
         authCode = "";
         show(data.step);
       } else {
-        const firstAccess = hml && step === "login" && response.status === 401;
-        form.querySelector("[role=alert]").textContent = firstAccess
-          ? "Acesso não confirmado. No primeiro acesso, abra o link de ativação do e-mail neste navegador e crie sua senha. Se já ativou, confira o e-mail e a senha do aplicativo."
-          : data.error;
+        form.querySelector("[role=alert]").textContent = data.error;
       }
     } catch {
       form.querySelector("[role=alert]").textContent =

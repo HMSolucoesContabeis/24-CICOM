@@ -32,6 +32,11 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
         }
         return ok(stored ? [stored] : []);
       }
+      if (
+        url.includes("/token?grant_type=password") &&
+        JSON.parse(opts.body).password === "incorrect"
+      )
+        return new Response(null, { status: 400 });
       if (url.includes("/token?grant_type=password"))
         return ok({
           user: { id: "test", email_confirmed_at: "yes" },
@@ -146,8 +151,15 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
     await page.fill("#password", "password-fake");
     await page.click(".primary");
   }
+  await page.fill("#email", "teste@example.invalid");
+  await page.fill("#password", "incorrect");
+  await page.click(".primary");
+  await page.getByText(/Confira o e-mail e a senha do aplicativo/).waitFor();
+  await page.click(".link");
+  assert.equal(await page.inputValue("#email"), "teste@example.invalid");
+  await page.click(".link");
   await login();
-  await page.getByText(/Acesso não confirmado.*link de ativação/).waitFor();
+  await page.getByText(/Conta sem acesso à frota/).waitFor();
   active = true;
   await login();
   await page.waitForSelector("#profile");
