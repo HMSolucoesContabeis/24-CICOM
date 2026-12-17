@@ -4,7 +4,10 @@ export function sharedStore({ key, gate, seal, request = fetch }) {
   const secret = Buffer.from(seal, "hex");
   const call = async (method, query, body) => {
     const response = await request(
-      "https://glgmgcmswpgjhochcnmc.supabase.co/rest/v1/cicom_sessions_hml" +
+      (typeof DB_ORIGIN !== "undefined"
+        ? DB_ORIGIN
+        : "https://glgmgcmswpgjhochcnmc.supabase.co") +
+        "/rest/v1/cicom_sessions_hml" +
         query,
       {
         method,

@@ -23,3 +23,12 @@ Execute `bash ops/test-recovery.sh` em uma máquina com Docker, Node e OpenSSL. 
 O utilitário `scripts/backup.js` recebe uma chave binária de 32 bytes por arquivo indicado em CICOM_BACKUP_KEY_FILE. O modo seal recebe um arquivo pela entrada padrão e grava um novo arquivo cifrado. O modo open valida a autenticação AES-256-GCM antes de emitir dados. O processo mantém o arquivo em memória. Não usar em grandes volumes sem adaptação.
 
 Não há cópia ou agendamento de dados reais autorizado. Antes de ativar, definir custodiante das chaves, cofre separado, destino independente, retenção, recuperação das contas de autenticação, restauração da fonte Google e exclusões de sessões e segredos. Proposta inicial sujeita à aprovação da unidade: cópia diária, retenção de 30 dias e ensaio trimestral.
+
+## Pacote de produção
+
+O comando `CICOM_PRODUCTION_REF=<referência-do-projeto> npm run build:production` gera `dist/production` para o domínio previsto `24-cicom-producao.vercel.app`. Confirme a reserva do domínio antes de publicar. Use somente o conteúdo desse diretório. O pacote de testes fica separado em `dist/test-production`.
+
+- Use um Supabase exclusivo, com as migrações e depois `ops/invites.sql`. O servidor consulta `cicom_invited_session`, ausente na homologação. Valide a recusa de contas sem convite, convite já usado e revogação antes de liberar a equipe.
+- Configure o domínio HTTPS no Auth e valide o remetente e os retornos de confirmação e recuperação. Use chave publicável do projeto e segredos independentes para o gateway e as sessões. Não copie valores da prévia.
+- Configure a federação Google no pool e provedor `cicom-production`, restringindo a equipe, projeto, ambiente production e subject exatos. Mantenha acesso de leitor. O script de prévia não atende à produção.
+- O teste de cabeçalho da implantação verifica a origem, sem validar o fluxo de autenticação. Teste também o acesso ao painel sem sessão, o login de um convidado e o bloqueio de domínio alternativo.

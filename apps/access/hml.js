@@ -7,7 +7,10 @@ import { randomBytes, createHash, createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const base = "https://glgmgcmswpgjhochcnmc.supabase.co";
+const base =
+  typeof DB_ORIGIN !== "undefined"
+    ? DB_ORIGIN
+    : "https://glgmgcmswpgjhochcnmc.supabase.co";
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 const denied = "Acesso não confirmado. Confira seus dados ou recupere a senha.";
 export function staging(
@@ -84,7 +87,9 @@ export function staging(
     }
     if (readSheet && runtime.host) {
       const allowed = await api(
-        "/rest/v1/rpc/cicom_sheet_session",
+        runtime.inviteAccess
+          ? "/rest/v1/rpc/cicom_invited_session"
+          : "/rest/v1/rpc/cicom_sheet_session",
         s.token,
         {},
       );
@@ -141,7 +146,9 @@ export function staging(
               .replace("<html ", '<html data-hml="true" ')
               .replace(
                 "Teste local · Use apenas dados fictícios",
-                "Homologação · Acesso restrito",
+                runtime.inviteAccess
+                  ? "Acesso institucional por convite"
+                  : "Homologação · Acesso restrito",
               )
           : file,
       );

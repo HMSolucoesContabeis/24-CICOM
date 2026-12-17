@@ -7,11 +7,13 @@ let handle;
 export default async function preview(req, res) {
   const {
     VERCEL_ENV,
-    VERCEL_URL,
+    VERCEL_URL: deployment,
     CICOM_KEY: key,
     CICOM_GATE: gate,
     CICOM_SEAL: seal,
   } = process.env;
+  const production = typeof INSTITUTIONAL !== "undefined" && INSTITUTIONAL;
+  const VERCEL_URL = production ? "24-cicom-producao.vercel.app" : deployment;
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Strict-Transport-Security", "max-age=31536000");
   res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
@@ -24,7 +26,7 @@ export default async function preview(req, res) {
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Content-Type-Options", "nosniff");
   if (
-    VERCEL_ENV !== "preview" ||
+    VERCEL_ENV !== (production ? "production" : "preview") ||
     !VERCEL_URL ||
     req.headers.host !== VERCEL_URL
   )
@@ -36,6 +38,7 @@ export default async function preview(req, res) {
       );
       const server = staging(key, fetch, readPrivateSheet, gate, {
         host: VERCEL_URL,
+        inviteAccess: production,
         passwordCheck: exposed,
         asset: (path) => assets[path],
         store: sharedStore({ key, gate, seal }),

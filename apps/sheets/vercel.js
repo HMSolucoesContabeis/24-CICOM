@@ -6,13 +6,14 @@ export async function privateReader(
   getToken = getVercelOidcToken,
   request = fetch,
 ) {
+  const production = typeof INSTITUTIONAL !== "undefined" && INSTITUTIONAL;
   const {
     VERCEL_ENV,
     SHEETS_ACCOUNT: account,
     SHEETS_PROJECT_NUMBER: number,
   } = env;
   if (
-    VERCEL_ENV !== "preview" ||
+    VERCEL_ENV !== (production ? "production" : "preview") ||
     !/^[0-9]{6,20}$/.test(number || "") ||
     !/^[a-z][a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/.test(
       account || "",
@@ -41,7 +42,9 @@ export async function privateReader(
       audience:
         "//iam.googleapis.com/projects/" +
         number +
-        "/locations/global/workloadIdentityPools/cicom-vercel/providers/cicom-preview",
+        (production
+          ? "/locations/global/workloadIdentityPools/cicom-production/providers/cicom-production"
+          : "/locations/global/workloadIdentityPools/cicom-vercel/providers/cicom-preview"),
       grantType: "urn:ietf:params:oauth:grant-type:token-exchange",
       requestedTokenType: "urn:ietf:params:oauth:token-type:access_token",
       scope: "https://www.googleapis.com/auth/cloud-platform",

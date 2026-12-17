@@ -54,4 +54,10 @@ language sql stable security definer set search_path='' as $$
  and not exists(select 1 from public.cicom_memberships where user_id=auth.uid()
  and (not active or to_timestamp((auth.jwt()->>'iat')::bigint)<valid_from))
 $$;
+-- The institutional server must fail closed if only staging migrations exist.
+create function public.cicom_invited_session() returns boolean
+language sql stable security invoker set search_path=''
+return cicom_private.sheet_password_access();
+revoke all on function public.cicom_invited_session() from public,anon;
+grant execute on function public.cicom_invited_session() to authenticated;
 commit;
