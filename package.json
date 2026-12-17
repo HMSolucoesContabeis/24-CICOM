@@ -19,7 +19,8 @@
     "access": "npm run build && node apps/access/server.js",
     "access:hml": "npm run build && node --env-file=.env.hml apps/access/hml.js",
     "access:sheets": "npm run build && node --env-file=.env.hml --env-file=.env.sheets apps/access/hml.js --sheets",
-    "build:preview": "npm run build && node scripts/preview.js"
+    "build:preview": "npm run build && node scripts/preview.js",
+    "email:hml": "node --env-file-if-exists=.env.email scripts/email-hml.js"
   },
   "devDependencies": {
     "@google/clasp": "3.4.1",

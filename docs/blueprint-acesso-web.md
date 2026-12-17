@@ -72,3 +72,18 @@ CICOM_KEY, CICOM_GATE e CICOM_SEAL ficam restritas ao ambiente Preview. A funç�
 **Homologação protegida.** A primeira implantação da API Vercel foi classificada como production. Ela permanece cadastrada com as três URLs bloqueadas por regras de firewall e sem segredos de produção. Mantenha esses bloqueios. Não adicione domínios nem vincule a branch principal à publicação automática.
 
 Para novos envios neste projeto já inicializado, omita o campo target e confirme que a resposta tem target nulo e estado READY. Acesse o endereço único da prévia com uma conta autorizada da equipe Vercel. Verifique o redirecionamento ao SSO para visitantes anônimos e a recusa HTTP 403 nos três endereços anteriores. Não crie links que dispensem a proteção.
+
+### Envio automático em homologação
+
+O servidor solicita a confirmação ao cadastrar e a recuperação quando o usuário escolhe “Esqueci minha senha”. Um endereço já confirmado pode receber uma resposta de sucesso sem novo envio de confirmação. O SMTP não altera a autorização do P4.
+
+Para usar a configuração automatizada, forneça as variáveis abaixo no ambiente local seguro ou em `.env.email` com permissão 600, ignorado pelo Git. Não use no navegador, no repositório ou na Vercel.
+
+- `SUPABASE_ACCESS_TOKEN` — token temporário da Management API com permissão de editar Auth na homologação. Revogue após o ajuste.
+- `CICOM_MAIL_PROVIDER` — `resend` para domínio verificado ou `gmail` apenas para testes com conta dedicada autorizada.
+- `CICOM_SENDER` — endereço desse domínio ou da conta Gmail dedicada.
+- `CICOM_SMTP_PASSWORD` — chave de envio do Resend restrita ao domínio ou senha de aplicativo Google de 16 letras. Nunca use a senha de acesso ao Gmail.
+
+Execute `npm run email:hml` para consultar a configuração e `npm run email:hml -- --apply` para gravar SMTP e substituir os modelos de confirmação e recuperação pelos textos em português. Guarde antes uma cópia dos modelos personalizados. O comando não troca URLs, não envia e-mails de teste e não concede acesso. Remova as credenciais locais depois do uso e mantenha ativa a credencial SMTP armazenada pelo Supabase.
+
+Valide com uma nova conta de teste consentida, confirme o recebimento e o retorno à prévia privada. Solicite a recuperação e use o código no app. Confira que um usuário sem vínculo continua sem acesso ao painel. Não registre links, códigos ou senhas.
