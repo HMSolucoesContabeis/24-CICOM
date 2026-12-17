@@ -125,7 +125,8 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
       (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),
   });
   t.after(() => browser.close());
-  const page = await browser.newPage();
+  const context = await browser.newContext();
+  const page = await context.newPage();
   page.setDefaultTimeout(4000);
   const origin = "http://localhost:" + server.address().port;
   await page.goto(origin + "/painel");
@@ -172,7 +173,16 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
   await login();
   await page.getByText(/Conta sem acesso à frota/).waitFor();
   active = true;
-  await login();
+  await page.click(".register");
+  await page.fill("#email", "teste@example.invalid");
+  await page.fill("#password", "password-fake");
+  await page.fill("#confirm", "password-fake");
+  await page.click(".primary");
+  await page.getByText("Já confirmei, entrar").waitFor();
+  const confirmed = await page.context().newPage();
+  await confirmed.goto(origin + "/?signup=1&code=synthetic");
+  await confirmed.waitForURL(origin + "/painel", { timeout: 4000 });
+  await confirmed.close();
   await page.waitForSelector("#profile");
   const [cookie] = await page.context().cookies();
   assert(cookie.secure && cookie.httpOnly && cookie.value !== "verified");
@@ -310,7 +320,7 @@ test("Consulta autenticada restringe campos, bloqueia escritas e falha sem dados
           refresh_token: "refresh",
           expires_in: 3600,
         });
-      if (url.includes("/rest/"))
+      if (url.includes("/rest/v1/cicom_memberships"))
         return Response.json([{ user_id: "test", unit: "24-CICOM" }]);
       throw Error();
     },

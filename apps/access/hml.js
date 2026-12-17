@@ -36,7 +36,8 @@ export function staging(
       signal: AbortSignal.timeout(8000),
       headers: {
         apikey: key,
-        ...(path.startsWith("/rest/v1/cicom_fleet_hml")
+        ...(path.startsWith("/rest/v1/cicom_fleet_hml") ||
+        path === "/rest/v1/rpc/cicom_sheet_session"
           ? { "x-cicom-gate": gate, Prefer: "return=representation" }
           : {}),
         "Content-Type": "application/json",
@@ -76,6 +77,15 @@ export function staging(
         });
       await s.refreshing;
       if (runtime.store && id) await sessions.save(id, s);
+    }
+    if (readSheet && runtime.host) {
+      const allowed = await api(
+        "/rest/v1/rpc/cicom_sheet_session",
+        s.token,
+        {},
+      );
+      if (allowed !== true) throw Object.assign(Error(), { noAccess: true });
+      return;
     }
     const rows = await api(
       "/rest/v1/cicom_memberships?select=user_id,unit",
@@ -479,7 +489,9 @@ export function staging(
           );
           if (e.noAccess)
             return reply(403, {
-              error: "Conta sem acesso à frota. Solicite a liberação ao P4.",
+              error: readSheet
+                ? "Sessão inválida ou acesso suspenso."
+                : "Conta sem acesso à frota. Solicite a liberação ao P4.",
             });
           return reply(503, {
             error: "Não foi possível verificar a autorização. Tente novamente.",

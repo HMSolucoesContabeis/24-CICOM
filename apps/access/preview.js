@@ -1,3 +1,4 @@
+import { readPrivateSheet } from "../sheets/vercel.js";
 import { staging } from "./hml.js";
 import { sharedStore } from "./store.js";
 import { gunzipSync } from "node:zlib";
@@ -22,7 +23,7 @@ export default async function preview(req, res) {
       const assets = JSON.parse(
         gunzipSync(Buffer.from(ASSETS, "base64")).toString(),
       );
-      const server = staging(key, fetch, null, gate, {
+      const server = staging(key, fetch, readPrivateSheet, gate, {
         host: VERCEL_URL,
         asset: (path) => assets[path],
         store: sharedStore({ key, gate, seal }),

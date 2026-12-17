@@ -41,7 +41,7 @@ export async function configure(env, apply = false, request = fetch) {
     mailer_templates_confirmation_content: template(
       "Confirme seu e-mail",
       "Confirmar e-mail",
-      "Para concluir o cadastro, confirme este endereço. O acesso à frota depende da autorização do P4.",
+      "Para concluir o cadastro, confirme este endereço. Volte à aba do cadastro para entrar.",
     ),
     mailer_subjects_recovery: "Redefina sua senha · Frota 24ª CICOM",
     mailer_templates_recovery_content: template(

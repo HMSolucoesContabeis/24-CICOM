@@ -2,7 +2,7 @@ import { build } from "esbuild";
 import { gzipSync } from "node:zlib";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 const files = [
-  "panel/index.html",
+  "panel-sheets/index.html",
   "access/index.html",
   "access/style.css",
   "access/client.js",
@@ -22,26 +22,13 @@ await build({
     ASSETS: JSON.stringify(gzipSync(JSON.stringify(assets)).toString("base64")),
     LOCAL_ONLY: "false",
   },
-  plugins: [
-    {
-      name: "no-sheets",
-      setup(b) {
-        b.onResolve({ filter: /sheets\/(source|panel)\.js$/ }, () => ({
-          path: "disabled",
-          namespace: "no-sheets",
-        }));
-        b.onLoad({ filter: /.*/, namespace: "no-sheets" }, () => ({
-          contents:
-            "export const project=()=>{throw Error()},readSource=project,serviceClient=project",
-        }));
-      },
-    },
-  ],
+  external: ["google-auth-library", "@vercel/oidc"],
 });
 const write = (file, value) =>
   writeFileSync("dist/preview/" + file, JSON.stringify(value));
 write("package.json", {
   private: true,
+  dependencies: { "@vercel/oidc": "6.0.3", "google-auth-library": "10.5.0" },
   type: "module",
   engines: { node: "24.x" },
 });

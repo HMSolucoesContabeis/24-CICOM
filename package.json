@@ -29,6 +29,7 @@
     "prettier": "^3.10.3"
   },
   "dependencies": {
+    "@vercel/oidc": "^6.0.3",
     "google-auth-library": "10.5.0"
   }
 }

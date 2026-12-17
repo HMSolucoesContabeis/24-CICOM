@@ -42,7 +42,7 @@ const hml = document.documentElement.dataset.hml === "true";
 if (hml) {
   screens.register = [
     "Criar conta",
-    "<p>Use uma senha exclusiva de pelo menos 12 caracteres. O acesso à frota depende da liberação do P4.</p>" +
+    "<p>Use uma senha exclusiva de pelo menos 12 caracteres. Confirme o e-mail para entrar na homologação.</p>" +
       email +
       password(true) +
       '<label for="confirm">Confirmar senha</label><input id="confirm" required type="password" autocomplete="new-password" maxlength="128">',
@@ -51,12 +51,13 @@ if (hml) {
   ];
   screens.registered = [
     "Confira seu e-mail",
-    "<p>Se o cadastro for novo, abra o link de confirmação enviado ao seu e-mail. Depois, solicite a liberação ao P4.</p><p>Se já tem conta, o cadastro não muda sua senha nem envia outra confirmação. Volte ao login e use “Esqueci minha senha”.</p>",
+    "<p>Deixe esta aba aberta. Confirme o e-mail e volte aqui para entrar. Se a conta já existia, o cadastro não altera a senha.</p>",
+    "Já confirmei, entrar",
     "Voltar ao login",
   ];
   screens.confirmation = [
     "Confirmação recebida",
-    "<p>Se o P4 já liberou seu acesso, entre com a senha criada no cadastro.</p>",
+    "<p>Volte à aba do cadastro para entrar ou use a senha criada no cadastro.</p>",
     "Voltar ao login",
   ];
   screens.login[3] = "Primeiro acesso ou esqueci minha senha";
@@ -100,7 +101,82 @@ const failed =
 const firstPassword =
   hml && new URLSearchParams(location.search).has("definir-senha");
 history.replaceState(null, "", "/");
+const confirmationChannel =
+  hml && typeof BroadcastChannel !== "undefined"
+    ? new BroadcastChannel("cicom-confirmation")
+    : null;
+let cancelAttempt;
+function continueRegistration(email, password) {
+  // Password authentication is required by the membership policy. Never persist credentials.
+  const started = Date.now();
+  let busy = false;
+  const button = form.querySelector(".primary");
+  const alert = form.querySelector("[role=alert]");
+  const stop = () => {
+    password = "";
+    clearTimeout(timer);
+    window.removeEventListener("focus", focus);
+    window.removeEventListener("pagehide", stop);
+    confirmationChannel?.removeEventListener("message", signal);
+    cancelAttempt = null;
+  };
+  const timer = setTimeout(() => {
+    if (!busy) show("login");
+    else stop();
+  }, 300000);
+  const enter = async () => {
+    if (busy || !password) return;
+    if (Date.now() - started >= 300000) return show("login");
+    busy = true;
+    button.disabled = true;
+    button.textContent = "Verificando…";
+    try {
+      const response = await fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const result = await response.json();
+      if (!button.isConnected) return;
+      if (response.ok && result.step === "active") {
+        confirmationChannel?.postMessage("active");
+        return show("active");
+      }
+      if (response.status === 403 || response.status === 429) {
+        show("login");
+        form.querySelector("#email").value = email;
+        form.querySelector("[role=alert]").textContent = result.error;
+        return;
+      }
+      alert.textContent =
+        response.status === 401
+          ? "Ainda não foi possível entrar. Confirme o e-mail ou, se já tinha conta, volte ao login e recupere a senha."
+          : result.error;
+    } catch {
+      alert.textContent = "Falha de conexão. Tente novamente.";
+    } finally {
+      busy = false;
+      button.disabled = false;
+      button.textContent = "Já confirmei, entrar";
+    }
+  };
+  const focus = () => {
+    if (Date.now() - started > 2000) enter();
+  };
+  const signal = (e) => {
+    if (e.data === "confirmed") enter();
+  };
+  cancelAttempt = stop;
+  window.addEventListener("focus", focus);
+  window.addEventListener("pagehide", stop);
+  confirmationChannel?.addEventListener("message", signal);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    enter();
+  };
+}
 function show(step) {
+  cancelAttempt?.();
   if (hml && step === "active") {
     location.replace("/painel");
     return;
@@ -221,6 +297,8 @@ function show(step) {
         token = "";
         authCode = "";
         show(data.step);
+        if (step === "register" && data.step === "registered")
+          continueRegistration(body.email, body.password);
       } else {
         form.querySelector("[role=alert]").textContent = data.error;
       }
@@ -243,6 +321,16 @@ show(
         ? "reset"
         : "login",
 );
+if (signup && !failed && confirmationChannel) {
+  confirmationChannel.onmessage = (e) => {
+    if (
+      e.data === "active" &&
+      form.querySelector("h1").textContent === screens.confirmation[0]
+    )
+      location.replace("/painel");
+  };
+  confirmationChannel.postMessage("confirmed");
+}
 if (failed)
   form.querySelector("[role=alert]").textContent =
     "Link inválido ou expirado. Solicite um novo link.";

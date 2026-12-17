@@ -67,7 +67,7 @@ Além da sessão por senha e do vínculo ativo, a política exige um segredo do 
 
 O comando `npm run build:preview` gera somente a função de homologação, as rotas e o manifesto em `dist/preview`. Nunca publique a pasta dist inteira. A função aceita exclusivamente VERCEL_ENV igual a preview e o hostname atribuído à implantação. A versão local continua separada.
 
-CICOM_KEY, CICOM_GATE e CICOM_SEAL ficam restritas ao ambiente Preview. A função cifra sessões com AES-256-GCM, vinculando cada registro ao hash do cookie. A chave CICOM_SEAL contém 32 bytes aleatórios codificados em hexadecimal. Trocar essa chave invalida a leitura de sessões anteriores. A política da tabela exige o segredo do servidor. O login consulta o vínculo institucional a cada requisição protegida.
+CICOM_KEY, CICOM_GATE e CICOM_SEAL ficam restritas ao ambiente Preview. A função cifra sessões com AES-256-GCM, vinculando cada registro ao hash do cookie. A chave CICOM_SEAL contém 32 bytes aleatórios codificados em hexadecimal. Trocar essa chave invalida a leitura de sessões anteriores. A política da tabela exige o segredo do servidor. A prévia da planilha usa a função cicom_sheet_session para verificar o servidor, a sessão por senha e suspensões explícitas. Dispensa o vínculo individual das seções anteriores, mantido no modo local. O SSO da Vercel restringe a entrada à equipe. Não desative essa proteção.
 
 **Homologação protegida.** A primeira implantação da API Vercel foi classificada como production. Ela permanece cadastrada com as três URLs bloqueadas por regras de firewall e sem segredos de produção. Mantenha esses bloqueios. Não adicione domínios nem vincule a branch principal à publicação automática.
 
@@ -86,4 +86,10 @@ Para usar a configuração automatizada, forneça as variáveis abaixo no ambien
 
 Execute `npm run email:hml` para consultar a configuração e `npm run email:hml -- --apply` para gravar SMTP e substituir os modelos de confirmação e recuperação pelos textos em português. Guarde antes uma cópia dos modelos personalizados. O comando não troca URLs, não envia e-mails de teste e não concede acesso. Remova as credenciais locais depois do uso e mantenha ativa a credencial SMTP armazenada pelo Supabase.
 
-Valide com uma nova conta de teste consentida, confirme o recebimento e o retorno à prévia privada. Solicite a recuperação e use o código no app. Confira que um usuário sem vínculo continua sem acesso ao painel. Não registre links, códigos ou senhas.
+Valide com uma nova conta de teste consentida, confirme o recebimento e o retorno à prévia privada. Solicite a recuperação e use o código no app. Na prévia privada, teste a entrada sem vínculo e a recusa de uma sessão suspensa. Não registre links, códigos ou senhas.
+
+### Google Sheets na prévia privada
+
+A função usa exclusivamente o painel de consulta. Sem autorização Google, as consultas falham sem exibir dados alternativos. Não há gravação na planilha. Habilite a identidade OIDC da equipe na Vercel. Use uma conta de serviço dedicada, somente Leitora do arquivo necessário, sem funções administrativas no Google Cloud. A federação permite atuar como essa conta, portanto remova permissões excedentes antes de configurar.
+
+Execute uma única vez `bash google-preview.sh` no Google Cloud Shell após enviar o arquivo de scripts. O script cria um pool exclusivo, valida a equipe e o projeto da Vercel e limita a identidade ao ambiente Preview. Se o pool já existir, confira a configuração antes de prosseguir. Configure SHEETS_PROJECT_NUMBER com o número exibido e confira SHEETS_ACCOUNT e SHEETS_URL exclusivamente em Preview. Faça nova implantação privada. O teste final exige uma sessão confirmada e a verificação da aba e dos prefixos pelo responsável. Para revogar a federação, desative o provedor cicom-preview no pool cicom-vercel.
