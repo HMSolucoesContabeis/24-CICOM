@@ -60,7 +60,6 @@ if (hml) {
     "<p>Volte à aba do cadastro para entrar ou use a senha criada no cadastro.</p>",
     "Voltar ao login",
   ];
-  screens.login[3] = "Primeiro acesso ou esqueci minha senha";
   screens.recover[0] = "Definir senha";
   screens.recover[1] =
     "<p>Use o e-mail da sua conta para criar a primeira senha ou trocar a atual.</p>" +
@@ -182,6 +181,7 @@ function show(step) {
     return;
   }
   const [title, fields, action, link] = screens[step];
+  form.dataset.step = step;
   form.innerHTML = `<h1 tabindex="-1">${title}</h1>${fields}<p role="alert"></p><button class="primary">${action}</button>${link ? '<button type="button" class="link">' + link + "</button>" : ""}`;
   if (hml && step === "login") {
     const create = document.createElement("button");
@@ -189,7 +189,10 @@ function show(step) {
     create.className = "register";
     create.textContent = "Criar conta";
     create.onclick = () => show("register");
-    form.querySelector(".primary").after(create);
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    actions.append(create, form.querySelector(".link"));
+    form.append(actions);
   }
   form.querySelector("h1").focus();
   if (step === "recover" && recoveryEmail)

@@ -37,8 +37,13 @@ writeFileSync(
 copyFileSync("apps/gas/appsscript.json", "dist/gas/appsscript.json");
 
 mkdirSync("dist/access", { recursive: true });
-for (const name of ["index.html", "client.js"])
-  copyFileSync("apps/access/" + name, "dist/access/" + name);
+writeFileSync(
+  "dist/access/index.html",
+  read("apps/access/index.html").replace("<!-- PMAM -->", () =>
+    read("apps/access/pmam.svg"),
+  ),
+);
+copyFileSync("apps/access/client.js", "dist/access/client.js");
 await build({
   entryPoints: ["apps/access/style.css"],
   outfile: "dist/access/style.css",
