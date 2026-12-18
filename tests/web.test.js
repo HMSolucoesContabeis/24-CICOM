@@ -166,6 +166,24 @@ test("fluxos de administração e responsividade", async (t) => {
   assert(text.startsWith("\ufeffRegistro;Viatura;Data (Manaus)"));
   const lines = text.trim().split("\r\n");
   assert.equal(lines.length - 1, total);
+  for (const [format, name] of [
+    ["summary", "sintetico"],
+    ["full", "analitico"],
+  ]) {
+    await p.selectOption("#format-print", format);
+    const [file] = await Promise.all([
+      p.waitForEvent("download"),
+      p.click("#excel"),
+    ]);
+    assert(file.suggestedFilename().startsWith("P4-" + name + "-"));
+    assert(file.suggestedFilename().endsWith(".xlsx"));
+    assert.equal(
+      readFileSync(await file.path())
+        .subarray(0, 2)
+        .toString(),
+      "PK",
+    );
+  }
   await nav(0);
   assert.equal(await p.locator(".ring circle").count(), 3);
   assert.equal(await p.locator(".columns button").count(), 7);

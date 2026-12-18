@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "^5.3.1",
-    "lucide": "^1.91.0"
+    "lucide": "^1.91.0",
+    "write-excel-file": "^4.1.18"
   }
 }

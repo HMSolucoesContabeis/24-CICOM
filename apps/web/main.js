@@ -1,3 +1,4 @@
+import { excelReport } from "./excel.js";
 import { gridIssue } from "./components.js";
 import { describe, summarize } from "./summary.js";
 import {
@@ -110,7 +111,7 @@ function list() {
     report = page === 4;
   const options = (key) => unique(data.map((r) => r[key]));
   const action = report
-    ? '<button type="button" id="export">Exportar CSV</button><select id="format-print" aria-label="Modelo de impressão"><option value="summary">Sintético</option><option value="full">Analítico</option></select><button type="button" class="primary" id="print">Imprimir relatório</button>'
+    ? '<button type="button" id="export">Exportar CSV</button><select id="format-print" aria-label="Modelo para Excel e impressão"><option value="summary">Sintético</option><option value="full">Analítico</option></select><button type="button" id="excel">Baixar Excel</button><button type="button" class="primary" id="print">Imprimir relatório</button>'
     : checks && !SHEETS
       ? '<button type="button" class="primary" id="pending-only">Ver pendentes</button>'
       : allowed(user.role, "vehicle")
@@ -233,6 +234,25 @@ window.addEventListener("beforeprint", () => {
 });
 let reportRows = [];
 const repeatSet = () => new Set(recurring(db.faults));
+async function downloadExcel(button) {
+  const full = $("#format-print").value === "full";
+  button.disabled = true;
+  try {
+    const blob = await excelReport(reportRows, full, repeatSet());
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `P4-${full ? "analitico" : "sintetico"}-${day(new Date().toISOString())}.xlsx`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  } catch {
+    clearTimeout(timer);
+    $("#toast").textContent =
+      "Não foi possível gerar a planilha. Tente novamente.";
+    timer = setTimeout(() => ($("#toast").textContent = ""), 5000);
+  } finally {
+    button.disabled = false;
+  }
+}
 function exportReport(records, repeat) {
   const header = [
     "Registro",
@@ -277,7 +297,11 @@ function results() {
     $("#pending-only").textContent =
       f.status === "Pendente" ? "Ver todos" : "Ver pendentes";
   const invalid = Boolean(f.start && f.end && f.start > f.end);
-  if ($("#print")) $("#print").disabled = $("#export").disabled = invalid;
+  if ($("#print"))
+    $("#print").disabled =
+      $("#export").disabled =
+      $("#excel").disabled =
+        invalid;
   if (invalid) {
     $("#results").innerHTML =
       '<p role="alert">A data inicial deve ser anterior ou igual à data final.</p>';
@@ -295,7 +319,10 @@ function results() {
         .toLowerCase()
         .includes(f.q.trim().toLowerCase()),
   );
-  if (page === 4) reportRows = filtered;
+  if (page === 4) {
+    reportRows = filtered;
+    $("#excel").disabled = !filtered.length;
+  }
   const vehicle = page === 1,
     check = page === 2;
   if (check) filtered.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
@@ -752,6 +779,7 @@ document.addEventListener("click", (e) => {
     );
   }
   if (b.id === "print") window.print();
+  if (b.id === "excel") return downloadExcel(b);
   if (b.id === "export") exportReport(reportRows, repeatSet());
   if (fault)
     detail(

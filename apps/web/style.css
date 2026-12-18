@@ -2195,3 +2195,37 @@ td:last-child button:focus-visible {
     white-space: pre-line;
   }
 }
+
+@media screen and (min-width: 736px) {
+  #filters:has(#excel) {
+    container-type: inline-size;
+  }
+  @container (max-width:1120px) {
+    .activity-tools:has(#excel) {
+      gap: 8px;
+    }
+    .activity-tools:has(#excel) input {
+      flex: 1 1 155px;
+      max-width: 260px;
+    }
+    .activity-tools:has(#excel) label {
+      flex-basis: 175px;
+    }
+  }
+  @container (max-width:900px) {
+    .activity-tools:has(#excel) {
+      display: grid;
+      grid-template-columns: auto auto auto 1fr auto;
+    }
+    .activity-tools:has(#excel) input {
+      grid-column: 1 / 4;
+      max-width: none;
+      width: 100%;
+    }
+    .activity-tools:has(#excel) #print {
+      grid-column: 4 / 6;
+      margin: 0;
+      justify-content: center;
+    }
+  }
+}
