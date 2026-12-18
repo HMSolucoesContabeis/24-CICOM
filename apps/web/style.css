@@ -2148,3 +2148,50 @@ td:last-child button:focus-visible {
     display: none;
   }
 }
+
+@media print {
+  .print-summary.analytical col:first-child {
+    width: 17%;
+  }
+  .print-summary.analytical col:nth-child(2) {
+    width: 18%;
+  }
+  .print-summary.analytical col:nth-child(3) {
+    width: 27%;
+  }
+  .print-summary.analytical col:nth-child(4) {
+    width: 38%;
+  }
+  #results .analytical td {
+    height: 16mm;
+    font-size: 9.5pt;
+    line-height: 1.4;
+    padding: 2.3mm;
+    font-weight: 400;
+  }
+  #results .analytical td:nth-child(n + 3),
+  .analytical th:nth-child(n + 3) {
+    text-align: left;
+    padding-inline: 3mm;
+  }
+  .analytical th:not([colspan]) {
+    height: 12mm;
+    background: #f0f5fa;
+    font-weight: 600;
+    font-size: 9pt;
+  }
+  .analytical td strong {
+    font-weight: 600;
+  }
+  .analytical td em {
+    font-style: normal;
+    color: #52657a;
+    font-size: 8.5pt;
+  }
+  .analytical td:nth-child(3) small {
+    font-size: 9pt;
+  }
+  .analytical td:last-child {
+    white-space: pre-line;
+  }
+}

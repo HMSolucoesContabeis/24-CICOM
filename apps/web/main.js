@@ -1,5 +1,5 @@
 import { gridIssue } from "./components.js";
-import { summarize } from "./summary.js";
+import { describe, summarize } from "./summary.js";
 import {
   queuePanel,
   queueRows,
@@ -156,6 +156,31 @@ function printCriteria(f, records) {
     <span class="print-criteria">${esc(criteria.join(" · "))}</span></div>
   </div>`;
 }
+function analyticalMarkup(records, head) {
+  const repeated = repeatSet();
+  const uniform = head.classList.contains("single-status");
+  const context = [
+    head.querySelector(".report-brand span").textContent,
+    head.querySelector(".print-criteria").textContent,
+    head.querySelector(".report-counts span").textContent,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const rows = records.map((r) => {
+    const { items, note } = describe(r.issue);
+    const [date, time] = fullStamp(r.date).split(", ");
+    return `<tr>
+ <td><strong>${esc(r.prefix)}</strong><small>${esc(r.checkId || r.id)}</small></td>
+ <td>${date}<small>${time || ""}</small></td>
+ <td><strong>${esc(r.category)}</strong>${items ? `<small>${esc(items)}</small>` : ""}</td>
+ <td>${note ? esc(note) : "<em>Sem observação adicional</em>"}${!uniform ? `<small>${esc(r.status)}</small>` : ""}${repeated.has(r) ? "<small>Recorrente</small>" : ""}</td>
+ </tr>`;
+  });
+  return `<div class="print-summary analytical"><table><colgroup><col><col><col><col></colgroup>
+ <thead><tr><th colspan="4"><div class="p4-title">Relatório Analítico P4</div><small>${esc(context)}</small></th></tr>
+ <tr><th>Viatura<small>Referência</small></th><th>Data<small>Hora de Manaus</small></th><th>Categoria e componentes</th><th>Observação</th></tr></thead>
+ <tbody>${rows.join("")}</tbody></table></div>`;
+}
 function summaryMarkup(records, head) {
   const { start, end } = $("#filters").elements;
   const weekly = end.valueAsNumber - start.valueAsNumber === 6 * 86400000;
@@ -196,12 +221,14 @@ window.addEventListener("beforeprint", () => {
   const head = $(".report-head");
   if (!head) return;
   head.querySelector("time").textContent = fullStamp(Date.now());
-  if ($("#format-print").value === "summary" && reportRows.length) {
+  if (reportRows.length) {
     document.documentElement.style.setProperty(
       "--p4-issued",
       JSON.stringify(head.querySelector("time").textContent),
     );
-    head.insertAdjacentHTML("afterend", summaryMarkup(reportRows, head));
+    const markup =
+      $("#format-print").value === "full" ? analyticalMarkup : summaryMarkup;
+    head.insertAdjacentHTML("afterend", markup(reportRows, head));
   }
 });
 let reportRows = [];

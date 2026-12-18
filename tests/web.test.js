@@ -138,24 +138,20 @@ test("fluxos de administração e responsividade", async (t) => {
   await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   assert.equal(await p.locator(".print-summary").count(), 0);
   await p.selectOption("#format-print", "full");
+  const filteredCount = await p.locator("#results .scroll tbody tr").count();
+  await p.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await p.emulateMedia({ media: "print" });
   assert(await p.isHidden("#filters"));
-  assert(await p.isVisible(".print-criteria"));
   assert(await p.isHidden("header"));
-  assert(await p.isVisible(".report-counts"));
-  assert(await p.isHidden("#results th:last-child"));
-  const statuses = await p
-    .locator("#results tbody td:nth-child(5)")
-    .allTextContents();
-  assert.equal(
-    await p.isVisible("#results th:nth-child(5)"),
-    new Set(statuses).size > 1,
+  assert(await p.isHidden("#results .scroll"));
+  assert(await p.isVisible(".analytical"));
+  assert.match(
+    await p.textContent(".analytical thead"),
+    /Relatório Analítico P4.*De .*Até/s,
   );
-  assert.equal(
-    Number(await p.textContent(".report-counts b")),
-    await p.locator("#results tbody tr").count(),
-  );
-  assert.match(await p.textContent(".print-criteria"), /De .*Até/);
+  assert.equal(await p.locator(".analytical tbody tr").count(), filteredCount);
+  assert.equal(await p.locator(".analytical col").count(), 4);
+  await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await p.emulateMedia({ media: "screen" });
   const total = await p.locator("#results tbody tr").count();
   const [download] = await Promise.all([
