@@ -1,3 +1,4 @@
+import { skeleton } from "./loading.js";
 import { excelReport } from "./excel.js";
 import { gridIssue } from "./components.js";
 import { describe, summarize } from "./summary.js";
@@ -70,7 +71,7 @@ function shell() {
   $("header").innerHTML =
     `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${PRIVATE ? (SHEETS ? "" : "DADOS FICTÍCIOS") : DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : SHEETS ? "CONSULTA LOCAL" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
   $("aside").innerHTML =
-    `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i || (page === 6 && i === 3) ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 3 && db ? `<b>${SHEETS ? pendingCount(db) : pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
+    `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i || (page === 6 && i === 3) ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 3 && db ? `<b>${SHEETS ? pendingCount(db) : pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : loading ? "Carregando…" : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
   icons();
 }
 function navigate(i, f = {}) {
@@ -78,7 +79,15 @@ function navigate(i, f = {}) {
   filters = f;
   dialog.close();
   document.body.classList.remove("open");
-  render();
+  if (loading) showLoading();
+  else {
+    render();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      main.animate([{ opacity: 0.78 }, { opacity: 1 }], {
+        duration: 160,
+        easing: "ease-out",
+      });
+  }
   main.focus();
   window.scrollTo(0, 0);
 }
@@ -613,18 +622,32 @@ function detail(r, type, back) {
       timeline(events),
   );
 }
-async function load() {
-  db = user = null;
+let loading = false;
+function showLoading() {
   shell();
-  main.innerHTML = '<div class="skeleton">Carregando dados…</div>';
+  const title = page === 6 ? "Pendências" : pages[page];
+  main.setAttribute("aria-busy", "true");
+  $("#load-status").textContent = "Carregando " + title;
+  main.innerHTML = skeleton(page, title);
+}
+async function load() {
+  if (loading) return;
+  loading = true;
+  db = user = null;
+  showLoading();
   try {
     ({ data: db, user } = await request());
     render();
   } catch {
+    loading = false;
     db = user = null;
     shell();
     main.innerHTML =
       '<p role="alert">Não foi possível carregar os dados. Verifique o acesso e a configuração.</p><button id="reload">Tentar novamente</button>';
+  } finally {
+    loading = false;
+    main.removeAttribute("aria-busy");
+    $("#load-status").textContent = "";
   }
 }
 function openActivity({ kind, key }, resolve = false) {
@@ -665,7 +688,10 @@ document.addEventListener("click", (e) => {
       matchMedia("(max-width: 960px)").matches ? "open" : "compact",
     );
   if (b.id === "reload") return load();
-  if (!db) return;
+  if (!db) {
+    if (loading && go !== undefined && b.closest("nav")) navigate(Number(go));
+    return;
+  }
   if (SHEETS && b.dataset.case) {
     const item = db.curation.find((r) => r.id === b.dataset.case);
     if (item)
