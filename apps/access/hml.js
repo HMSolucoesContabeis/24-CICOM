@@ -593,7 +593,9 @@ export function staging(
             return reply(403, { error: denied });
           let snapshot;
           try {
-            snapshot = project(await readSheet());
+            snapshot = project(await readSheet(), {
+              dailyOfficers: runtime.emailAccess === true,
+            });
           } catch {
             return reply(503, { error: "Planilha indisponível" });
           }

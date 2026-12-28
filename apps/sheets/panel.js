@@ -4,7 +4,22 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { once } from "node:events";
 
-export function project({ db, summary, review }) {
+export function project(
+  { db, summary, review },
+  { dailyOfficers = false } = {},
+) {
+  const officers = {};
+  if (dailyOfficers) {
+    const latest = new Map();
+    for (const c of db.checks) {
+      const day = new Date(Date.parse(c.date) - 4 * 3600000)
+        .toISOString()
+        .slice(0, 10);
+      const key = day + "/" + c.prefix;
+      if (!latest.has(key) || latest.get(key).date < c.date) latest.set(key, c);
+    }
+    for (const c of latest.values()) if (c.driver) officers[c.id] = c.driver;
+  }
   const checks = db.checks.map(
     ({ id, prefix, date, kmInitial, shift, issue, source }) => ({
       id,
@@ -50,6 +65,7 @@ export function project({ db, summary, review }) {
     user: { role: "Consulta", name: "Consulta local" },
     data: {
       checks,
+      ...(dailyOfficers ? { officers } : {}),
       vehicles,
       faults: db.faults,
       log: [],

@@ -2479,6 +2479,14 @@ dialog .individual svg {
   height: 38px;
   width: auto;
 }
+.daily td.officer,
+.daily th:nth-child(2) {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 145px;
+  min-width: 78px;
+}
 .daily td:first-child,
 .daily th:first-child {
   text-align: left;
@@ -2520,8 +2528,8 @@ dialog .individual {
   .daily th {
     padding: 2px 4px;
   }
-  .daily tr > :nth-child(4),
-  .daily tr > :nth-child(5) {
+  .daily tr > :nth-child(5),
+  .daily tr > :nth-child(6) {
     display: none;
   }
   .day-head {

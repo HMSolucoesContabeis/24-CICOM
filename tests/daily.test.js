@@ -34,6 +34,7 @@ const faults = [
   },
 ];
 const data = {
+  officers: { "L-10": "Silva & Lima", "L-11": "Outro" },
   checks,
   vehicles,
   faults,
@@ -77,6 +78,15 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
   await p.fill("#fleet-day", "2025-12-25");
   await p.waitForSelector(".daily tbody tr");
   assert.equal(await p.locator(".daily tbody tr").count(), 8);
+  assert.equal(
+    await p.locator(".daily th:nth-child(2)").textContent(),
+    "Policial",
+  );
+  assert.equal(
+    await p.locator(".daily td.officer").first().textContent(),
+    "Silva & Lima",
+  );
+  assert.equal(await p.locator(".daily td.officer").nth(1).textContent(), "—");
   await p.setViewportSize({ width: 390, height: 844 });
   assert(
     await p

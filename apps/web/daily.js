@@ -53,11 +53,11 @@ export function dailyCard(db) {
   return `<section class="daily"><div class="day-head"><h2>Viaturas do dia</h2><div>${arrow(false, 'data-step="-1"', date <= "2000-01-01", "Dia anterior")}<input type="date" id="fleet-day" min="2000-01-01" max="${today}" value="${date}" aria-label="Data dos envios em Manaus">${arrow(true, 'data-step="1"', date >= today, "Próximo dia")}</div></div>
  ${
    count
-     ? `<div class="day-scroll"><table><thead><tr>${["Viatura", "Último envio", "KM inicial", "Checklists", "Relatos", "PDF"].map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${rows
+     ? `<div class="day-scroll"><table><thead><tr>${["Viatura", "Policial", "Último envio", "KM inicial", "Checklists", "Relatos", "PDF"].map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${rows
          .slice(page * 8, page * 8 + 8)
          .map(
            (r) =>
-             `<tr><td><button data-vehicle="${esc(r.prefix)}" data-date="${date}">${esc(r.prefix)}</button></td><td>${time(r.checks[0])}</td><td>${km(r.checks[0])}</td><td>${r.checks.length}</td><td>${r.faults.length}</td><td>${pdfButton(r.prefix, date)}</td></tr>`,
+             `<tr><td><button data-vehicle="${esc(r.prefix)}" data-date="${date}">${esc(r.prefix)}</button></td><td class="officer">${esc(db.officers?.[r.checks[0].id] || "—")}</td><td>${time(r.checks[0])}</td><td>${km(r.checks[0])}</td><td>${r.checks.length}</td><td>${r.faults.length}</td><td>${pdfButton(r.prefix, date)}</td></tr>`,
          )
          .join("")}</tbody></table></div>`
      : '<p class="empty">Nenhum checklist incluído neste dia.</p>'
