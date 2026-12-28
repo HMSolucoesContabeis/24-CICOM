@@ -18,6 +18,10 @@ const unavailable =
   '<p role="alert" class="notice">Curadoria indisponível. Atualize o painel para consultar as decisões.</p>';
 export function queueSummary(db) {
   const rows = db.curation;
+  const latest = rows
+    ?.filter((r) => !closed(r))
+    .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+    .slice(0, 4);
   return `<section class="narrow queue-card"><h2>Pendências <button data-go="6">Ver todas ${icon("arrow-right")}</button></h2>${
     !rows
       ? unavailable
@@ -31,7 +35,7 @@ export function queueSummary(db) {
        `<button class="metric" data-go="6" data-status="${s}">${icon(ic)}${s === "Confirmada" ? "Confirmadas" : s}<strong>${rows.filter((x) => x.status === s).length}</strong>${icon("chevron-right")}</button>`,
    )
    .join("")}
- <p>O app sinaliza respostas inconsistentes e relatos iguais em dois ou mais checklists da mesma viatura e categoria.</p>`
+ ${latest.length ? latest.map((r) => `<button class="recent-case" data-case="${esc(r.id)}"><strong>${esc(r.prefix || "Revisar")}</strong><span>${esc(reason(r))}</span><small>${r.date ? stamp(r.date) : "Sem data"}</small></button>`).join("") : "<p>Nenhuma pendência em aberto.</p>"}`
   }</section>`;
 }
 export function queuePanel(db, f) {

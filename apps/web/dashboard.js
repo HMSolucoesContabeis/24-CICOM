@@ -1,3 +1,4 @@
+import { dailyCard } from "./daily.js";
 import { gridIssue } from "./components.js";
 import { queueSummary, pendingCount } from "./curation.js";
 import {
@@ -20,7 +21,7 @@ export function dashboard(db, n, goal) {
   const { vehicles: v, checks: c, faults: f, log } = db;
   const start = daysAgo(n - 1),
     count = (rows) => rows.filter((r) => day(r.date) >= start).length;
-  return `<div class="grid"><div class="fleet">
+  return `<div class="grid${SHEETS ? " operational" : ""}"><div class="fleet">
  <button class="total" data-go="1"><span>${SHEETS ? "Viaturas observadas" : "Frota total"}</span><strong>${v.length}</strong><span>Ver viaturas ${icon("arrow-right")}</span>${drawing}</button>
  ${
    SHEETS
@@ -44,6 +45,7 @@ export function dashboard(db, n, goal) {
      : distribution(v)
  }
  </div><section class="wide"><h2>Atividade dos checklists<select id="period" aria-label="Período de atividade">${[7, 14].map((d) => `<option value="${d}" ${d === n ? "selected" : ""}>Últimos ${d} dias</option>`).join("")}</select></h2>${activity(c, n, goal)}</section>
+ ${SHEETS ? dailyCard(db) : ""}
  <section class="narrow"><h2>Indicadores do período</h2>
  ${[
    ["clipboard-check", "Checklists recebidos", count(c), 2],

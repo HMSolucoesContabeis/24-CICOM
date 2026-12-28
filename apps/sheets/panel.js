@@ -6,10 +6,12 @@ import { once } from "node:events";
 
 export function project({ db, summary, review }) {
   const checks = db.checks.map(
-    ({ id, prefix, date, shift, issue, source }) => ({
+    ({ id, prefix, date, kmInitial, shift, issue, source }) => ({
       id,
       prefix,
       date,
+      kmInitial:
+        Number.isSafeInteger(kmInitial) && kmInitial >= 0 ? kmInitial : null,
       shift,
       issue,
       source,

@@ -11,6 +11,7 @@ header[0] = "Carimbo de data/hora";
 header[1] = "VTR";
 header[2] = "TURNO";
 header[5] = "NOME DE GUERRA";
+header[6] = "KM INICIAL";
 for (const i of [16, 26, 30, 37, 43, 54, 64])
   header[i] = "ENUMERE E DESCREVA AS ALTERAÇÕES ENCONTRADAS.";
 const row = [45292.5, "DEM - 1234", "A"];
@@ -138,4 +139,22 @@ test("Viaturas consolida por prefixo, separa relatos e usa o último envio váli
   assert.equal(vehicles[0].status, "Sem relato");
   assert.equal(vehicles[1].model, "");
   assert.equal(vehicles[1].reportCount, 0);
+});
+test("Painel expõe somente KM inicial válido e preserva restrição do motorista", async () => {
+  const { project } = await import("../apps/sheets/panel.js");
+  for (const [value, want] of [
+    ["84.230", 84230],
+    [0, 0],
+    ["", null],
+    [-2, null],
+    [1.234, null],
+    ["texto", null],
+  ]) {
+    const cells = [...row];
+    cells[5] = "Privado";
+    cells[6] = value;
+    const c = project(snapshot([header, cells], hash)).data.checks[0];
+    assert.equal(c.kmInitial, want);
+    assert.equal(c.driver, "Restrito");
+  }
 });

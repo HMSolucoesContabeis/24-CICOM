@@ -30,6 +30,8 @@ import {
   History,
   Truck,
   ChevronRight,
+  ChevronLeft,
+  FileDown,
 } from "lucide";
 export const icons = () =>
   createIcons({
@@ -63,6 +65,8 @@ export const icons = () =>
       History,
       Truck,
       ChevronRight,
+      ChevronLeft,
+      FileDown,
     },
   });
 export const icon = (name) =>

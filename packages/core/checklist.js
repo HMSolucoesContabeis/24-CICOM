@@ -70,6 +70,12 @@ export function checklist73(header, cells, line, exceptions) {
   }
   return {
     prefix,
+    kmInitial:
+      header[6] === "KM INICIAL" &&
+      /^(?:[0-9]{1,7}|[0-9]{1,3}(?:\.[0-9]{3}){1,2})$/.test(clean(cells[6])) &&
+      (typeof cells[6] !== "number" || Number.isInteger(cells[6]))
+        ? Number(clean(cells[6]).replaceAll(".", ""))
+        : null,
     driver: clean(cells[5]),
     shift: clean(cells[2]),
     original,

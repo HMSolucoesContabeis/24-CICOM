@@ -1,3 +1,4 @@
+import { dailyAction, pdfButton, selectDay } from "./daily.js";
 import { skeleton } from "./loading.js";
 import { excelReport } from "./excel.js";
 import { gridIssue } from "./components.js";
@@ -489,7 +490,7 @@ function vehicleForm(v) {
   );
   $("#save input:not([type=hidden])").focus();
 }
-function detail(r, type, back) {
+function detail(r, type, back, reportDate) {
   const events = db.log.filter((e) =>
     type === 1
       ? e.prefix === r.prefix
@@ -512,6 +513,12 @@ function detail(r, type, back) {
     : badge(r.status) + details([["Registro", fullStamp(r.date)]]);
   if (type === 1) {
     if (fleet) {
+      reportDate ??= day(r.date);
+      html += pdfButton(
+        r.prefix,
+        reportDate,
+        "PDF individual · " + reportDate.split("-").reverse().join("/"),
+      );
       const cases = (db.curation || []).filter(
         (c) => c.prefix === r.prefix && c.status === "Confirmada",
       );
@@ -701,6 +708,7 @@ document.addEventListener("click", (e) => {
     if (loading && go !== undefined && b.closest("nav")) navigate(Number(go));
     return;
   }
+  if (SHEETS && dailyAction(b, db, render, detail) !== false) return;
   if (SHEETS && b.dataset.case) {
     const item = db.curation.find((r) => r.id === b.dataset.case);
     if (item)
@@ -836,6 +844,11 @@ document.addEventListener("input", (e) => {
   if (e.target.form?.id === "filters") results();
 });
 document.addEventListener("change", (e) => {
+  if (SHEETS && e.target.id === "fleet-day" && e.target.validity.valid) {
+    selectDay(e.target.value);
+    render();
+    return;
+  }
   if (DEMO && e.target.matches("#alerts input")) {
     const selected = Array.from(
       document.querySelectorAll("#alerts input:checked"),

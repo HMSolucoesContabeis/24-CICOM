@@ -7,6 +7,7 @@ for (const target of ["demo", "gas", "sheets", "panel", "panel-sheets"]) {
   mkdirSync(dir, { recursive: true });
   const bundle = await build({
     entryPoints: ["apps/web/main.js"],
+    external: ["html2canvas", "dompurify", "canvg"],
     bundle: true,
     write: false,
     minify: true,

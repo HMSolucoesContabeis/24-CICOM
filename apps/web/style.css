@@ -2372,3 +2372,198 @@ td:last-child button:focus-visible {
     }
   }
 }
+.operational {
+  --pad: 20px;
+  gap: 16px;
+}
+.operational h2 {
+  font-size: 17px;
+  min-height: 60px;
+}
+.operational .metric {
+  font-size: 13px;
+  min-height: 48px;
+}
+.operational > section {
+  grid-column: 1/-1;
+}
+@media (min-width: 1190px) {
+  .operational {
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+  }
+  .operational > section:nth-child(2) {
+    grid-column: span 10;
+  }
+  .operational > .daily {
+    grid-column: span 14;
+  }
+  .operational > section:nth-child(4) {
+    grid-column: span 7;
+  }
+  .operational > section:nth-child(5) {
+    grid-column: span 9;
+  }
+  .operational > section:nth-child(6) {
+    grid-column: span 8;
+  }
+}
+.daily {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+.day-head,
+.day-foot,
+.day-head > div,
+.day-foot > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.day-head,
+.day-foot {
+  padding: 10px var(--pad);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.day-head h2 {
+  padding: 0;
+  min-height: 36px;
+}
+.day-head input {
+  width: 140px;
+  min-height: 34px;
+  height: 34px;
+  font-size: 13px;
+  padding: 4px 8px;
+}
+.day-head button,
+.day-foot button,
+.daily td button,
+dialog .individual {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px;
+  color: var(--secondary);
+  font-weight: 600;
+}
+.daily button:hover:enabled,
+dialog .individual:hover {
+  background: #edf3f9;
+}
+.daily svg,
+dialog .individual svg {
+  width: 17px;
+  height: 17px;
+}
+.daily button:disabled {
+  opacity: 0.35;
+}
+.day-scroll {
+  overflow: auto;
+}
+.daily table {
+  min-width: 485px;
+  width: 100%;
+  font-size: 12px;
+}
+.daily td,
+.daily th {
+  padding: 3px 7px;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 12px;
+  height: 38px;
+  width: auto;
+}
+.daily td:first-child,
+.daily th:first-child {
+  text-align: left;
+  padding-left: var(--pad);
+}
+.daily td:first-child button {
+  padding: 0;
+  font-size: 13px;
+}
+.daily td:last-child button,
+dialog .individual {
+  color: #c32635;
+  border: 0;
+  min-width: 32px;
+}
+.daily td:last-child button:hover {
+  background: #ffedef;
+  color: #ab1e2b;
+}
+.day-foot {
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.day-foot button {
+  font-size: 12px;
+}
+.day-foot span {
+  margin-right: auto;
+}
+@media (max-width: 640px) {
+  .operational {
+    --pad: 12px;
+  }
+  .daily table {
+    min-width: 315px;
+  }
+  .daily td,
+  .daily th {
+    padding: 2px 4px;
+  }
+  .daily tr > :nth-child(4),
+  .daily tr > :nth-child(5) {
+    display: none;
+  }
+  .day-head {
+    gap: 0;
+  }
+}
+.operational .wide:has(.columns) {
+  display: flex;
+  flex-direction: column;
+}
+.operational .columns {
+  flex: 1 0 145px;
+}
+.recent-case {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  text-align: left;
+  gap: 10px;
+  color: var(--primary);
+  padding: 12px var(--pad);
+  border-top: 1px solid var(--border);
+  width: 100%;
+  font-size: 12px;
+  align-items: center;
+}
+.recent-case strong {
+  color: var(--secondary);
+}
+.recent-case small {
+  font-size: 11px;
+}
+.recent-case:hover {
+  background: #f1f5f9;
+}
+@media (max-width: 1350px) {
+  .operational h2:has(#period) {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-block: 10px;
+  }
+  .recent-case {
+    gap: 5px;
+    padding-inline: 10px;
+  }
+}

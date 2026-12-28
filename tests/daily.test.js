@@ -1,0 +1,104 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { chromium } from "playwright";
+import { unzipSync } from "fflate";
+import { dailyVehicles } from "../apps/web/daily.js";
+const date = "2025-12-25T04:00:00.000Z";
+const checks = Array.from({ length: 9 }, (_, i) => ({
+  id: "L-" + i,
+  prefix: "S10-104" + i,
+  date,
+  shift: "Diurno",
+  kmInitial: 84230,
+  status: "Sem relato",
+}));
+const vehicles = checks.map((c) => ({
+  ...c,
+  id: c.prefix,
+  model: "S10",
+  checkCount: 1,
+  reportCount: 0,
+}));
+checks.push(
+  { ...checks[0], id: "L-10", date: "2025-12-26T03:59:59.000Z" },
+  { ...checks[0], id: "L-11", date: "2025-12-26T04:00:00.000Z" },
+);
+const faults = [
+  {
+    ...checks[0],
+    checkId: "L-0",
+    category: "Carroceria",
+    issue: "CARROCERIA [CAPÔ] · COM ALTERAÇÃO · Risco na pintura",
+    status: "Defeito relatado",
+  },
+];
+const data = {
+  checks,
+  vehicles,
+  faults,
+  curation: [],
+  log: [],
+  tasks: [],
+  review: [],
+  updated: date,
+  summary: { total: 11, aptas: 11, revisar: 0, relatos: 1 },
+};
+test("Dia da viatura respeita a meia-noite de Manaus", () => {
+  const rows = dailyVehicles(data, "2025-12-25");
+  assert.equal(rows.length, 9);
+  assert.deepEqual(
+    rows[0].checks.map((c) => c.id),
+    ["L-10", "L-0"],
+  );
+  assert.equal(rows[0].faults.length, 1);
+});
+test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
+  const browser = await chromium.launch({
+    executablePath:
+      process.env.CHROME_PATH ||
+      (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),
+  });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 1536, height: 1100 } });
+  p.setDefaultTimeout(6000);
+  p.on("pageerror", (err) => console.error(err.message));
+  await p.route("https://app.invalid/**", (r) =>
+    r.fulfill(
+      r.request().url().endsWith("/painel")
+        ? {
+            contentType: "text/html",
+            body: readFileSync("dist/panel-sheets/index.html", "utf8"),
+          }
+        : { json: { user: { role: "Consulta", name: "Teste" }, data } },
+    ),
+  );
+  await p.goto("https://app.invalid/painel");
+  await p.fill("#fleet-day", "2025-12-25");
+  await p.waitForSelector(".daily tbody tr");
+  assert.equal(await p.locator(".daily tbody tr").count(), 8);
+  await p.setViewportSize({ width: 390, height: 844 });
+  assert(
+    await p
+      .locator(".daily")
+      .evaluate((el) => el.getBoundingClientRect().right <= innerWidth),
+  );
+  await p.setViewportSize({ width: 1536, height: 1100 });
+  await p.click('[data-turn="1"]');
+  assert.equal(await p.locator(".daily tbody tr").count(), 1);
+  await p.click('[data-turn="-1"]');
+  const download = async (selector) =>
+    (await Promise.all([p.waitForEvent("download"), p.click(selector)]))[0];
+  const pdf = await download("[data-individual]");
+  assert.equal(pdf.suggestedFilename(), "24CICOM_S10-1040_25-12-2025.pdf");
+  assert.equal(readFileSync(await pdf.path()).toString("ascii", 0, 4), "%PDF");
+  const zip = await download("[data-zip]");
+  const files = unzipSync(readFileSync(await zip.path()));
+  assert.equal(Object.keys(files).length, 9);
+  assert.equal(
+    Buffer.from(files[pdf.suggestedFilename()]).toString("ascii", 0, 4),
+    "%PDF",
+  );
+  await p.click("[data-vehicle]");
+  await p.waitForSelector("dialog [data-individual]");
+});
