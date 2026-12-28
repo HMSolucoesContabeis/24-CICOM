@@ -69,7 +69,14 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
       r.request().url().endsWith("/painel")
         ? {
             contentType: "text/html",
-            body: readFileSync("dist/panel-sheets/index.html", "utf8"),
+            headers: {
+              "Content-Security-Policy":
+                "default-src 'none'; script-src 'nonce-dGVzdA=='; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self'; frame-src blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            },
+            body: readFileSync("dist/panel-sheets/index.html", "utf8").replace(
+              "<script>",
+              '<script nonce="dGVzdA==">',
+            ),
           }
         : { json: { user: { role: "Consulta", name: "Teste" }, data } },
     ),
@@ -99,7 +106,11 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
   await p.click('[data-turn="-1"]');
   const download = async (selector) =>
     (await Promise.all([p.waitForEvent("download"), p.click(selector)]))[0];
-  const pdf = await download("[data-individual]");
+  await p.click("[data-individual]");
+  await p.waitForSelector(".pdf-view iframe");
+  assert.match(await p.getAttribute(".pdf-view iframe", "src"), /^blob:/);
+  const pdf = await download(".pdf-view a[download]");
+  await p.click(".pdf-view button");
   assert.equal(pdf.suggestedFilename(), "24CICOM_S10-1040_25-12-2025.pdf");
   assert.equal(readFileSync(await pdf.path()).toString("ascii", 0, 4), "%PDF");
   const zip = await download("[data-zip]");
@@ -110,5 +121,9 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
     "%PDF",
   );
   await p.click("[data-vehicle]");
-  await p.waitForSelector("dialog [data-individual]");
+  await p.click("dialog [data-individual]");
+  await p.waitForSelector(".pdf-view iframe");
+  await p.keyboard.press("Escape");
+  await p.waitForSelector(".pdf-view", { state: "detached" });
+  assert(await p.isVisible("dialog [data-individual]"));
 });

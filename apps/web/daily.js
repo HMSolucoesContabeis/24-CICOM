@@ -40,7 +40,7 @@ const km = (c) =>
   Number.isSafeInteger(c.kmInitial) ? c.kmInitial.toLocaleString("pt-BR") : "—";
 const time = (c) => stamp(c.date).slice(-5);
 export const pdfButton = (prefix, date, label = "") =>
-  `<button class="individual" data-individual="${esc(prefix)}" data-date="${date}" aria-label="Baixar PDF de ${esc(prefix)} em ${br(date)}">${icon("file-down")}${label}</button>`;
+  `<button class="individual" data-individual="${esc(prefix)}" data-date="${date}" title="Visualizar PDF" aria-label="Visualizar PDF de ${esc(prefix)} em ${br(date)}">${icon("file-down")}${label}</button>`;
 export function dailyCard(db) {
   const today = daysAgo(0),
     date = chosen || today,
@@ -86,7 +86,7 @@ export function dailyAction(b, db, render, detail) {
     return;
   } else if (d.individual || "zip" in d) {
     b.disabled = true;
-    download(db, d.date, d.individual)
+    openReport(db, d.date, d.individual)
       .catch(() => {
         const el = document.createElement("p");
         el.role = "alert";
@@ -104,6 +104,7 @@ export async function vehiclePDF(r, model) {
     import("jspdf-autotable"),
   ]);
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  doc.setProperties({ title: "24ª CICOM - " + r.prefix + " - " + br(r.date) });
   const navy = [20, 45, 76],
     gray = [70, 92, 115];
   function grid(head, body, widths) {
@@ -192,7 +193,7 @@ export async function vehiclePDF(r, model) {
   }
   return new Uint8Array(doc.output("arraybuffer"));
 }
-async function download(db, date, prefix) {
+async function openReport(db, date, prefix) {
   const files = {},
     suffix = br(date).replaceAll("/", "-");
   for (const r of dailyVehicles(db, date)) {
@@ -214,6 +215,25 @@ async function download(db, date, prefix) {
   a.href = URL.createObjectURL(
     new Blob([bytes], { type: prefix ? "application/pdf" : "application/zip" }),
   );
+  if (prefix) {
+    const view = document.createElement("dialog");
+    view.className = "pdf-view";
+    view.setAttribute("aria-label", "PDF de " + prefix);
+    view.innerHTML = `<div><strong>${esc(prefix)} · ${br(date)}</strong><a target="_blank" rel="noopener noreferrer">Nova aba</a><button type="button" aria-label="Fechar PDF">×</button></div><iframe title="Relatório individual de viatura"></iframe>`;
+    const close = view.querySelector("button");
+    close.onclick = () => view.close();
+    view.querySelector("a").href = a.href;
+    a.textContent = "Baixar PDF";
+    close.before(a);
+    view.querySelector("iframe").src = a.href;
+    view.onclose = () => {
+      URL.revokeObjectURL(a.href);
+      view.remove();
+    };
+    document.body.append(view);
+    view.showModal();
+    return;
+  }
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }

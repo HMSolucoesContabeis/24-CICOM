@@ -926,5 +926,10 @@ load();
 
 if (SHEETS)
   setInterval(() => {
-    if ((page === 0 || page === 6) && !dialog.open && !document.hidden) load();
+    if (
+      (page === 0 || page === 6) &&
+      !document.querySelector("dialog[open]") &&
+      !document.hidden
+    )
+      load();
   }, 300000);

@@ -2575,3 +2575,57 @@ dialog .individual {
     padding-inline: 10px;
   }
 }
+dialog.pdf-view[open] {
+  width: min(96vw, 1000px);
+  height: 94dvh;
+  max-height: 94dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+}
+.pdf-view > div {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: white;
+  padding: 10px 16px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.pdf-view strong {
+  margin-right: auto;
+  color: var(--secondary);
+}
+.pdf-view a {
+  color: var(--secondary);
+  font-weight: 500;
+  font-size: 13px;
+}
+.pdf-view a[download] {
+  background: var(--secondary);
+  padding: 9px 14px;
+  color: white;
+  text-decoration: none;
+}
+.pdf-view button {
+  font-size: 24px;
+  width: 36px;
+  height: 36px;
+}
+.pdf-view iframe {
+  width: 100%;
+  flex: 1;
+  border: none;
+}
+@media (max-width: 540px) {
+  .pdf-view > div {
+    gap: 8px;
+    padding: 8px;
+  }
+  .pdf-view strong {
+    flex-basis: 100%;
+  }
+  .pdf-view button {
+    margin-left: auto;
+  }
+}
