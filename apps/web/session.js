@@ -43,21 +43,30 @@ export function watch() {
     window.addEventListener(event, () => {
       interaction = true;
     });
+  let checking = false,
+    hidden = false;
   async function check() {
-    if (exiting) return;
+    if (exiting || checking || hidden) return;
+    checking = true;
     const recent = interaction;
     interaction = false;
     try {
       await send("/session", { interaction: recent });
     } catch {
-      leave();
+      if (exiting || hidden) return;
+      // Revalidate server-side without redirecting a disconnected client to login.
+      document.body.replaceChildren();
+      location.reload();
+    } finally {
+      checking = false;
     }
   }
   window.addEventListener("focus", check);
   window.addEventListener("pageshow", (e) => {
-    if (e.persisted) leave();
+    if (e.persisted) location.reload();
   });
   window.addEventListener("pagehide", () => {
+    hidden = true;
     document.body.replaceChildren();
   });
   setInterval(check, 30000);

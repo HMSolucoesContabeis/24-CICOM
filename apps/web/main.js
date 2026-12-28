@@ -56,6 +56,14 @@ let db,
   period = 7,
   filters = {},
   timer;
+if (
+  PRIVATE &&
+  SHEETS &&
+  Number.isInteger(history.state?.page) &&
+  history.state.page >= 0 &&
+  history.state.page <= 6
+)
+  page = history.state.page;
 const groups = { 0: "Painel", 1: "Operação", 4: "Administração" };
 const pending = () => db.checks.filter((r) => r.status === "Pendente");
 let alerts = readAlerts();
@@ -76,6 +84,7 @@ function shell() {
 }
 function navigate(i, f = {}) {
   page = i;
+  if (PRIVATE && SHEETS) history.replaceState({ page }, "");
   filters = f;
   dialog.close();
   document.body.classList.remove("open");

@@ -72,8 +72,12 @@ export function staging(
       renew: Date.now() + (auth.expires_in - 30) * 1000,
     };
   }
+  function invalidSession(error) {
+    return error.noAccess || [400, 401, 403].includes(error.status);
+  }
   async function member(s, id) {
-    if (!s.token || Date.now() >= s.end) throw Error();
+    if (!s.token || Date.now() >= s.end || Date.now() >= s.idle)
+      throw Object.assign(Error(), { noAccess: true });
     if (Date.now() >= s.renew) {
       s.refreshing ??= api("/auth/v1/token?grant_type=refresh_token", null, {
         refresh_token: s.refresh,
@@ -159,14 +163,33 @@ export function staging(
       )?.[1] || "",
     );
     if (path === "/painel" && req.method === "GET") {
-      const s = id === digest("") ? undefined : await sessions.get(id);
-      try {
-        if (!s || s.idle <= Date.now()) throw Error();
-        await member(s, id);
-        if (!runtime.store && sessions.get(id) !== s) throw Error();
-      } catch {
-        if (s) await sessions.delete(id);
-        return res.writeHead(303, { Location: "/" }).end();
+      if (id === digest("")) return res.writeHead(303, { Location: "/" }).end();
+      // A failed network read is not proof of expiry. Never serve the panel before validation.
+      let s;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          s = await sessions.get(id);
+          if (!s) return res.writeHead(303, { Location: "/" }).end();
+          await member(s, id);
+          if (!runtime.store && sessions.get(id) !== s)
+            return res.writeHead(303, { Location: "/" }).end();
+          break;
+        } catch (error) {
+          if (invalidSession(error)) {
+            await sessions.delete(id);
+            return res.writeHead(303, { Location: "/" }).end();
+          }
+          if (attempt === 1) {
+            res.writeHead(503, {
+              "Content-Type": "text/html; charset=utf-8",
+              "Retry-After": "3",
+            });
+            return res.end(
+              '<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width"><title>24ª CICOM</title><p>Não foi possível verificar a sessão agora.</p><a href="/painel">Tentar novamente</a></html>',
+            );
+          }
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
       }
       const nonce = randomBytes(20).toString("base64");
       res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -619,10 +642,15 @@ export function staging(
           return reply(200, { step: "active" });
         }
       }
-      throw Error();
-    } catch {
-      if (id !== digest("") && (path === "/session" || path === "/fleet"))
+      return reply(401, { error: denied });
+    } catch (error) {
+      if (id !== digest("") && (path === "/session" || path === "/fleet")) {
+        if (!invalidSession(error))
+          return reply(503, {
+            error: "Não foi possível verificar a sessão. Tente novamente.",
+          });
         await sessions.delete(id);
+      }
       return reply(401, { error: denied });
     }
   });

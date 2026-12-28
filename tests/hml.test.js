@@ -308,6 +308,7 @@ test("Acesso por senha, suspensão e recuperação sem segundo fator", async (t)
 });
 
 test("Consulta autenticada restringe campos, bloqueia escritas e falha sem dados alternativos", async (t) => {
+  let temporaryFailure = false;
   let available = true,
     reads = 0;
   const server = staging(
@@ -320,6 +321,10 @@ test("Consulta autenticada restringe campos, bloqueia escritas e falha sem dados
           refresh_token: "refresh",
           expires_in: 3600,
         });
+      if (temporaryFailure && url.includes("/rest/v1/cicom_memberships")) {
+        temporaryFailure = false;
+        return new Response(null, { status: 503 });
+      }
       if (url.includes("/rest/v1/cicom_memberships"))
         return Response.json([{ user_id: "test", unit: "24-CICOM" }]);
       throw Error();
@@ -375,6 +380,16 @@ test("Consulta autenticada restringe campos, bloqueia escritas e falha sem dados
   const version = await page
     .locator("meta[name=session]")
     .getAttribute("content");
+  await page.click("#menu");
+  await page.click('nav [data-go="2"]');
+  await page.waitForSelector("#results");
+  temporaryFailure = true;
+  await page.reload();
+  assert.equal(page.url(), origin + "/painel");
+  await page.waitForSelector("#results");
+  assert.equal(await page.innerText("h1"), "Checklists");
+  temporaryFailure = true;
+  assert.equal((await post({ version })).status(), 503);
   const snapshot = await (await post({ version })).json();
   assert.equal(snapshot.data.checks[0].driver, "Restrito");
   assert.deepEqual(snapshot.data.checks[0].original, {});
@@ -382,7 +397,7 @@ test("Consulta autenticada restringe campos, bloqueia escritas e falha sem dados
     (await post({ version, command: { action: "vehicle" } })).status(),
     403,
   );
-  assert.equal(reads, 2);
+  assert.equal(reads, 3);
   available = false;
   assert.equal((await post({ version })).status(), 503);
 });
