@@ -2682,8 +2682,9 @@ dialog.pdf-view[open] {
 }
 .daily td.shift-cell {
   max-width: 106px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 11px;
   line-height: 1.25;
 }

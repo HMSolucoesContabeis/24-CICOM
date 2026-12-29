@@ -1,3 +1,4 @@
+import { shortShift } from "./shift.js";
 import { day, daysAgo, icon, esc, stamp } from "./components.js";
 import { services } from "../../packages/core/services.js";
 let chosen,
@@ -49,7 +50,7 @@ export function dailyCard(db) {
          .slice(page * 8, page * 8 + 8)
          .map(
            (r) =>
-             `<tr><td><button data-vehicle="${esc(r.prefix)}" data-service="${esc(r.check.id)}" data-date="${date}">${esc(r.prefix)}</button></td><td class="officer">${esc(db.officers?.[r.check.id] || "—")}</td><td>${time(r.check)}</td><td>${km(r.check)}</td>${mileageCells(r)}<td class="shift-cell">${esc(r.check.shift || "—")}</td><td>${r.reportCount}</td><td>${pdfButton(r.check)}</td></tr>`,
+             `<tr><td><button data-vehicle="${esc(r.prefix)}" data-service="${esc(r.check.id)}" data-date="${date}">${esc(r.prefix)}</button></td><td class="officer">${esc(db.officers?.[r.check.id] || "—")}</td><td>${time(r.check)}</td><td>${km(r.check)}</td>${mileageCells(r)}<td class="shift-cell" title="${esc(r.check.shift || "—")}">${esc(shortShift(r.check.shift || "—"))}</td><td>${r.reportCount}</td><td>${pdfButton(r.check)}</td></tr>`,
          )
          .join("")}</tbody></table></div>`
      : '<p class="empty">Nenhum checklist incluído neste dia.</p>'

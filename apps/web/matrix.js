@@ -1,4 +1,3 @@
-import { shortShift } from "./shift.js";
 import { PDFDocument, StandardFonts, rgb, PDFString } from "pdf-lib";
 import template from "./matriz.pdf";
 
@@ -87,7 +86,7 @@ export async function vehiclePDF(r) {
     who = [val(4), val(5)].filter(Boolean).join(" ");
   put(date.split(",")[0], 31, 138, 10, bold);
   put(r.prefix, 167, 138, 10, bold);
-  put(shortShift(val(2)), 440, 138, 10, bold, color, 124);
+  put(val(2), 440, 138, 9, bold, color, 124);
   put(who, 303, 191, 10, bold, color, 125);
   put(val(3), 440, 191, 10, bold, color, 124);
   put(km(r.kmInitial), 303, 165, 10, bold);

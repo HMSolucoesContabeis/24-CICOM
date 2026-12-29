@@ -12,7 +12,7 @@ const checks = Array.from({ length: 9 }, (_, i) => ({
   id: "L-" + i,
   prefix: "S10-104" + i,
   date,
-  shift: "Diurno",
+  shift: "2º TURNO ORDINÁRIO - ESCALA 2X2",
   kmInitial: 84230,
   status: "Sem relato",
 }));
@@ -155,6 +155,9 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
     "Silva & Lima",
   );
   assert.equal(await p.locator(".daily td.officer").nth(1).textContent(), "—");
+  const shift = p.locator(".daily .shift-cell").first();
+  assert.equal(await shift.textContent(), "2x2");
+  assert.equal(await shift.getAttribute("title"), checks[0].shift);
   const kmCells = p.locator(
     ".daily tbody tr:first-child td:nth-child(5),.daily tbody tr:first-child td:nth-child(6)",
   );
