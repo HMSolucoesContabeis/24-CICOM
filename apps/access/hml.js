@@ -44,6 +44,7 @@ export function staging(
         path === "/rest/v1/rpc/cicom_sheet_session" ||
         path === "/rest/v1/rpc/cicom_curation" ||
         path === "/rest/v1/rpc/cicom_authorized_session" ||
+        path === "/rest/v1/rpc/cicom_access_review" ||
         path === "/rest/v1/rpc/cicom_auth_limit"
           ? { "x-cicom-gate": gate, Prefer: "return=representation" }
           : {}),
@@ -574,7 +575,7 @@ export function staging(
           if (e.noAccess)
             return reply(403, {
               error: runtime.emailAccess
-                ? "E-mail sem autorização de acesso. Solicite a liberação à P4."
+                ? "Acesso ainda não autorizado. A P4 analisa os cadastros confirmados. Após a liberação, entre novamente."
                 : readSheet
                   ? "Sessão inválida ou acesso suspenso."
                   : "Conta sem acesso à frota. Solicite a liberação ao P4.",
@@ -589,6 +590,28 @@ export function staging(
         await member(s, id);
         if (!runtime.store && sessions.get(id) !== s) throw Error();
         if (readSheet) {
+          const reviewAccess = (change_in) =>
+            api("/rest/v1/rpc/cicom_access_review", s.token, { change_in });
+          if (
+            runtime.host &&
+            runtime.emailAccess &&
+            command?.action === "access"
+          ) {
+            const { id: target, email, decision } = command;
+            if (
+              typeof target !== "string" ||
+              typeof email !== "string" ||
+              !["approve", "deny"].includes(decision)
+            )
+              return reply(400, { error: denied });
+            const result = await reviewAccess({ id: target, email, decision });
+            if (!result) return reply(403, { error: denied });
+            if (result.conflict)
+              return reply(409, {
+                error: "Solicitação já processada ou alterada.",
+              });
+            return reply(200, result);
+          }
           if (command && (!runtime.host || command.action !== "curate"))
             return reply(403, { error: denied });
           let snapshot;
@@ -615,6 +638,11 @@ export function staging(
                 return reply(503, { error: "Curadoria indisponível" });
               snapshot.data.curation = null;
             }
+          }
+          if (runtime.host && runtime.emailAccess) {
+            const access = await reviewAccess(null).catch(() => null);
+            if (Array.isArray(access?.pending))
+              snapshot.data.accessRequests = access.pending;
           }
           snapshot.user.name = s.name;
           return reply(200, snapshot);

@@ -80,7 +80,7 @@ function shell() {
   $("header").innerHTML =
     `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${PRIVATE ? (SHEETS ? "" : "DADOS FICTÍCIOS") : DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : SHEETS ? "CONSULTA LOCAL" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
   $("aside").innerHTML =
-    `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i || (page === 6 && i === 3) ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 3 && db ? `<b>${SHEETS ? pendingCount(db) : pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : loading ? "Carregando…" : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
+    `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i || (page === 6 && i === 3) ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 5 && db?.accessRequests?.length ? `<b>${db.accessRequests.length}</b>` : ""}${i === 3 && db ? `<b>${SHEETS ? pendingCount(db) : pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : loading ? "Carregando…" : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
   icons();
 }
 function navigate(i, f = {}) {
@@ -409,6 +409,11 @@ function results() {
       ]),
     );
 }
+function accessPanel() {
+  if (!db.accessRequests) return "";
+  return `<section class="access-review"><h2>Solicitações de acesso (${db.accessRequests.length})</h2>
+ ${db.accessRequests.map((r) => `<div><span>${esc(r.email)}<small>Confirmado em ${fullStamp(r.date)}</small></span><button data-access="deny" data-target="${esc(r.id)}">Recusar</button><button class="primary" data-access="approve" data-target="${esc(r.id)}">Aprovar</button></div>`).join("") || '<p class="empty">Nenhuma solicitação pendente.</p>'}</section>`;
+}
 function render() {
   shell();
   main.innerHTML =
@@ -418,39 +423,41 @@ function render() {
       : page === 0
         ? dashboard(db, period, goal)
         : page === 5
-          ? `<section class="settings"><h2>Ambiente</h2>${details([
-              ["Unidade", "24ª CICOM • PMAM"],
-              PRIVATE
-                ? [
-                    "Acesso",
-                    SHEETS
-                      ? db.canCurate
-                        ? "Consulta e curadoria"
-                        : "Somente leitura"
-                      : "Frota",
-                  ]
-                : ["Perfil ativo", user.role],
-
+          ? `${accessPanel()}<section class="settings"><h2>Ambiente</h2>${details(
               [
-                "Google Workspace",
-                DEMO || (PRIVATE && !SHEETS)
-                  ? "Sem integração ativa"
-                  : SHEETS
-                    ? "Sheets · Somente leitura"
-                    : "Google Sheets · Base institucional",
-              ],
-              ["E-mails", "Desativados"],
-              [
-                "Dados",
+                ["Unidade", "24ª CICOM • PMAM"],
                 PRIVATE
-                  ? SHEETS
-                    ? "Planilha vinculada"
-                    : "Fictícios · Supabase"
-                  : DEMO
-                    ? "Somente neste navegador"
-                    : "Institucional",
+                  ? [
+                      "Acesso",
+                      SHEETS
+                        ? db.canCurate
+                          ? "Consulta e curadoria"
+                          : "Somente leitura"
+                        : "Frota",
+                    ]
+                  : ["Perfil ativo", user.role],
+
+                [
+                  "Google Workspace",
+                  DEMO || (PRIVATE && !SHEETS)
+                    ? "Sem integração ativa"
+                    : SHEETS
+                      ? "Sheets · Somente leitura"
+                      : "Google Sheets · Base institucional",
+                ],
+                ["E-mails", "Desativados"],
+                [
+                  "Dados",
+                  PRIVATE
+                    ? SHEETS
+                      ? "Planilha vinculada"
+                      : "Fictícios · Supabase"
+                    : DEMO
+                      ? "Somente neste navegador"
+                      : "Institucional",
+                ],
               ],
-            ])}<!--LOCAL_DOWNLOAD--></section>${PRIVATE ? "" : preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
+            )}<!--LOCAL_DOWNLOAD--></section>${PRIVATE ? "" : preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
           : page === 3
             ? activityPanel(db, filters)
             : list());
@@ -709,6 +716,42 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (SHEETS && dailyAction(b, db, render, detail) !== false) return;
+  if (
+    SHEETS &&
+    db.accessRequests &&
+    (b.dataset.access || b.dataset.acceptAccess)
+  ) {
+    const item = db.accessRequests.find((r) => r.id === b.dataset.target);
+    if (!item) return;
+    const decision = b.dataset.access || b.dataset.acceptAccess;
+    const approve = decision === "approve";
+    if (b.dataset.access) {
+      modal(
+        approve ? "Aprovar acesso" : "Recusar acesso",
+        `<p>${approve ? "Permitir que" : "Impedir que"} <strong>${esc(item.email)}</strong> acesse os dados da frota?</p><button class="primary" data-accept-access="${decision}" data-target="${esc(item.id)}">${approve ? "Confirmar aprovação" : "Confirmar recusa"}</button>`,
+      );
+      return;
+    }
+    b.disabled = true;
+    request({ action: "access", id: item.id, email: item.email, decision })
+      .then(({ pending }) => {
+        if (!db || !Array.isArray(pending)) return;
+        db.accessRequests = pending;
+        if (dialog.contains(b)) dialog.close();
+        render();
+        clearTimeout(timer);
+        $("#toast").textContent = approve
+          ? "Acesso aprovado"
+          : "Acesso recusado";
+        timer = setTimeout(() => ($("#toast").textContent = ""), 3500);
+      })
+      .catch(() => {
+        b.disabled = false;
+        ($("dialog [role=alert]") || $("#toast")).textContent =
+          "Não foi possível confirmar a decisão. Atualize a página e confira a fila.";
+      });
+    return;
+  }
   if (SHEETS && b.dataset.case) {
     const item = db.curation.find((r) => r.id === b.dataset.case);
     if (item)

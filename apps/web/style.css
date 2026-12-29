@@ -2640,3 +2640,31 @@ dialog.pdf-view[open] {
     margin-left: auto;
   }
 }
+.access-review {
+  margin-bottom: 16px;
+}
+.access-review > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px var(--pad);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.access-review span {
+  flex: 1 1 220px;
+  overflow-wrap: anywhere;
+}
+.access-review small {
+  display: block;
+  color: var(--text-muted);
+  margin-top: 5px;
+}
+.access-review button {
+  font-size: 13px;
+  padding: 10px 16px;
+}
+.access-review [data-access="deny"] {
+  color: #ad2334;
+}
