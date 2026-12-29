@@ -334,7 +334,10 @@ function results() {
       ["prefix", "status", "category"].every((k) => !f[k] || f[k] === r[k]) &&
       (!f.start || day(r.date) >= f.start) &&
       (!f.end || day(r.date) <= f.end) &&
-      JSON.stringify(Object.values(r))
+      JSON.stringify([
+        ...Object.values(r),
+        page === 2 ? db.officers?.[r.id] : "",
+      ])
         .toLowerCase()
         .includes(f.q.trim().toLowerCase()),
   );
@@ -370,10 +373,17 @@ function results() {
           : vehicle
             ? ["Identificação", "Modelo", "Observações"]
             : check
-              ? ["Envio", "Motorista", "Possível defeito", "Serviço", "Turno"]
+              ? [
+                  "Envio",
+                  db.officers ? "Policial" : "Motorista",
+                  "Possível defeito",
+                  "Serviço",
+                  "Turno",
+                ]
               : ["Registro", "Categoria", "Problema"]),
         fleet ? "Último checklist" : "Situação",
         "Detalhes",
+        ...(check && db.officers ? ["PDF"] : []),
       ],
       filtered.map((r) => [
         esc(r.prefix),
@@ -394,7 +404,7 @@ function results() {
             : check
               ? [
                   fullStamp(r.date),
-                  esc(r.driver),
+                  esc(db.officers?.[r.id] || r.driver),
                   gridIssue(r.issue),
                   esc(serviceDate(r.service)) || "—",
                   `<span class="grid-shift">${esc(r.shift) || "—"}</span>`,
@@ -406,6 +416,7 @@ function results() {
                 ]),
         badge(r.status),
         `<button data-id="${esc(r.id)}">Abrir</button>`,
+        ...(check && db.officers ? [pdfButton(r)] : []),
       ]),
     );
 }
@@ -510,7 +521,7 @@ function vehicleForm(v) {
   );
   $("#save input:not([type=hidden])").focus();
 }
-function detail(r, type, back, reportDate) {
+function detail(r, type, back, serviceId) {
   const events = db.log.filter((e) =>
     type === 1
       ? e.prefix === r.prefix
@@ -533,12 +544,11 @@ function detail(r, type, back, reportDate) {
     : badge(r.status) + details([["Registro", fullStamp(r.date)]]);
   if (type === 1) {
     if (fleet) {
-      reportDate ??= day(r.date);
-      html += pdfButton(
-        r.prefix,
-        reportDate,
-        "PDF individual · " + reportDate.split("-").reverse().join("/"),
+      const service = db.checks.find((c) =>
+        serviceId ? c.id === serviceId : c.prefix === r.prefix,
       );
+      if (service && db.officers)
+        html += pdfButton(service, "PDF do serviço · " + stamp(service.date));
       const cases = (db.curation || []).filter(
         (c) => c.prefix === r.prefix && c.status === "Confirmada",
       );
@@ -581,19 +591,26 @@ function detail(r, type, back, reportDate) {
     html +=
       details([
         ["Checklist", r.id],
-        ["Motorista", r.driver],
+        [
+          db.officers ? "Policial" : "Motorista",
+          db.officers?.[r.id] || r.driver,
+        ],
         ["Serviço", serviceDate(r.service)],
         ["Turno", r.shift],
         ["Origem", r.source],
         ["Possível defeito", r.issue],
       ]) +
-      `<h3>${icon("clipboard-check")} ${SHEETS ? "Respostas originais restritas" : "Respostas originais"}</h3>` +
-      details(
-        Object.entries(r.original).map(([key, value]) => [
-          key,
-          value && typeof value === "object" ? JSON.stringify(value) : value,
-        ]),
-      ) +
+      `<h3>${icon("clipboard-check")} ${db.officers ? "Respostas do formulário" : SHEETS ? "Respostas originais restritas" : "Respostas originais"}</h3>` +
+      (db.officers
+        ? pdfButton(r, "Visualizar e imprimir PDF")
+        : details(
+            Object.entries(r.original).map(([key, value]) => [
+              key,
+              value && typeof value === "object"
+                ? JSON.stringify(value)
+                : value,
+            ]),
+          )) +
       (SHEETS
         ? ""
         : `<h3>${icon("check-circle-2")} Conferência administrativa</h3>`);

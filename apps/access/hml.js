@@ -1,6 +1,6 @@
 import { curate } from "../sheets/curation.js";
 import { fleetRequest } from "./fleet.js";
-import { project } from "../sheets/panel.js";
+import { project, reportRecords } from "../sheets/panel.js";
 import { readSource, serviceClient } from "../sheets/source.js";
 import { createServer } from "node:http";
 import { randomBytes, createHash, createHmac } from "node:crypto";
@@ -590,6 +590,19 @@ export function staging(
         await member(s, id);
         if (!runtime.store && sessions.get(id) !== s) throw Error();
         if (readSheet) {
+          if (
+            command?.action === "report" &&
+            runtime.host &&
+            runtime.emailAccess
+          ) {
+            const records = reportRecords(await readSheet(), command);
+            await member(s, id);
+            if (!records.length)
+              return reply(409, {
+                error: "Atualize o painel e tente novamente.",
+              });
+            return reply(200, { records });
+          }
           const reviewAccess = (change_in) =>
             api("/rest/v1/rpc/cicom_access_review", s.token, { change_in });
           if (

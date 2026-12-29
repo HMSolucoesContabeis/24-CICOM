@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { unzipSync } from "fflate";
+import { PDFDocument } from "pdf-lib";
+import { reportRecords } from "../apps/sheets/panel.js";
 import { dailyVehicles } from "../apps/web/daily.js";
 const date = "2025-12-25T04:00:00.000Z";
 const checks = Array.from({ length: 9 }, (_, i) => ({
@@ -63,7 +65,7 @@ test("KM histórico usa o primeiro envio posterior da mesma viatura mesmo após 
     { ...checks[0], date: "2025-12-28T13:00:00.000Z", kmInitial: 84500 },
     { ...checks[0], date: "2025-12-28T12:00:00.000Z", kmInitial: 84450 },
   );
-  assert.equal(read().kmDate, "2025-12-28");
+  assert.equal(read().nextDate.slice(0, 10), "2025-12-28");
   assert.equal(read().distance, 150);
   db.checks.push({ ...checks[10], kmInitial: null });
   assert.equal(read().kmFinal, null);
@@ -75,12 +77,15 @@ test("KM histórico usa o primeiro envio posterior da mesma viatura mesmo após 
 });
 test("Dia da viatura respeita a meia-noite de Manaus", () => {
   const rows = dailyVehicles(data, "2025-12-25");
-  assert.equal(rows.length, 9);
+  assert.equal(rows.length, 10);
   assert.deepEqual(
-    rows[0].checks.map((c) => c.id),
+    rows.filter((r) => r.prefix === checks[0].prefix).map((r) => r.check.id),
     ["L-10", "L-0"],
   );
-  assert.equal(rows[0].faults.length, 1);
+  assert.equal(rows[0].reportCount, 0);
+  const earlier = rows.find((r) => r.check.id === "L-0");
+  assert.equal(earlier.reportCount, 1);
+  assert.equal(earlier.nextDate, checks[9].date);
 });
 test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
   const browser = await chromium.launch({
@@ -92,8 +97,34 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
   const p = await browser.newPage({ viewport: { width: 1536, height: 1100 } });
   p.setDefaultTimeout(6000);
   p.on("pageerror", (err) => console.error(err.message));
-  await p.route("https://app.invalid/**", (r) =>
-    r.fulfill(
+  const requests = [];
+  await p.route("https://app.invalid/**", (r) => {
+    const cmd = r.request().postDataJSON()?.command;
+    if (cmd?.action === "report") {
+      requests.push(cmd);
+      const db = {
+        checks: data.checks.map((c) => ({
+          ...c,
+          original: Object.fromEntries(
+            Array.from({ length: 73 }, (_, i) => [
+              String(i + 1).padStart(2, "0") + " · Campo " + i,
+              {
+                2: "2º turno",
+                4: "CB",
+                5: "Silva",
+                7: "1/2",
+                10: "SEM ALTERAÇÃO",
+                56: "COM ALTERAÇÃO",
+                64: "Relato completo ".repeat(220) + "FINAL DO RELATO",
+                65: "https://drive.google.com/open?id=example",
+              }[i] || "",
+            ]),
+          ),
+        })),
+      };
+      return r.fulfill({ json: { records: reportRecords({ db }, cmd) } });
+    }
+    return r.fulfill(
       r.request().url().endsWith("/painel")
         ? {
             contentType: "text/html",
@@ -107,8 +138,8 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
             ),
           }
         : { json: { user: { role: "Consulta", name: "Teste" }, data } },
-    ),
-  );
+    );
+  });
   await p.goto("https://app.invalid/painel");
   await p.fill("#fleet-day", "2025-12-25");
   await p.waitForSelector(".daily tbody tr");
@@ -128,7 +159,7 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
   assert.deepEqual(await kmCells.allTextContents(), ["84.230", "0"]);
   assert.equal(
     await p
-      .locator(".daily tbody tr:nth-child(2) td:nth-child(5)")
+      .locator(".daily tbody tr:nth-child(3) td:nth-child(5)")
       .textContent(),
     "—",
   );
@@ -149,20 +180,30 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
   );
   await p.setViewportSize({ width: 1536, height: 1100 });
   await p.click('[data-turn="1"]');
-  assert.equal(await p.locator(".daily tbody tr").count(), 1);
+  assert.equal(await p.locator(".daily tbody tr").count(), 2);
   await p.click('[data-turn="-1"]');
   const download = async (selector) =>
     (await Promise.all([p.waitForEvent("download"), p.click(selector)]))[0];
+  assert.equal(requests.length, 0);
   await p.click("[data-individual]");
   await p.waitForSelector(".pdf-view iframe");
   assert.match(await p.getAttribute(".pdf-view iframe", "src"), /^blob:/);
   const pdf = await download(".pdf-view a[download]");
-  await p.click(".pdf-view button");
-  assert.equal(pdf.suggestedFilename(), "24CICOM_S10-1040_25-12-2025.pdf");
+  await p.click('.pdf-view [aria-label="Fechar PDF"]');
+  assert.equal(
+    pdf.suggestedFilename(),
+    "24CICOM_S10-1040_25-12-2025_23h59_L-10.pdf",
+  );
   assert.equal(readFileSync(await pdf.path()).toString("ascii", 0, 4), "%PDF");
+  const loaded = await PDFDocument.load(readFileSync(await pdf.path()), {
+    throwOnInvalidObject: true,
+  });
+  assert.equal(loaded.getPageCount(), 3);
+  assert.equal(loaded.context.trailerInfo.Root.generationNumber, 0);
+  if (process.env.PDF_TEST) await pdf.saveAs("/tmp/matrix-test.pdf");
   const zip = await download("[data-zip]");
   const files = unzipSync(readFileSync(await zip.path()));
-  assert.equal(Object.keys(files).length, 9);
+  assert.equal(Object.keys(files).length, 10);
   assert.equal(
     Buffer.from(files[pdf.suggestedFilename()]).toString("ascii", 0, 4),
     "%PDF",
@@ -173,4 +214,24 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
   await p.keyboard.press("Escape");
   await p.waitForSelector(".pdf-view", { state: "detached" });
   assert(await p.isVisible("dialog [data-individual]"));
+  await p.keyboard.press("Escape");
+  await p.click('nav [data-go="2"]');
+  await p.click("#results [data-individual]");
+  await p.waitForSelector(".pdf-view iframe");
+  assert.deepEqual(
+    requests.map((x) => x.id),
+    ["L-10", null, "L-10", "L-11"],
+  );
+});
+
+test("PDF exige correspondência de envio e mantém os campos repetidos", () => {
+  const db = {
+    checks: [
+      { ...checks[0], original: { "01 · Campo": "a", "02 · Campo": "b" } },
+    ],
+  };
+  const cmd = { date: "2025-12-25", id: checks[0].id, sent: date };
+  assert.deepEqual(reportRecords({ db }, { ...cmd, sent: checks[9].date }), []);
+  assert.deepEqual(reportRecords({ db }, { ...cmd, date: "2025-12-26" }), []);
+  assert.equal(reportRecords({ db }, cmd)[0].answers.length, 2);
 });

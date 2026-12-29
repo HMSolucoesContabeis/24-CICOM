@@ -2539,7 +2539,7 @@ dialog .individual {
   .daily th {
     padding: 2px 4px;
   }
-  .daily tr > :nth-child(7),
+
   .daily tr > :nth-child(8) {
     display: none;
   }
@@ -2679,4 +2679,34 @@ dialog.pdf-view[open] {
 }
 .access-review .role-action:hover {
   background: var(--background);
+}
+.daily td.shift-cell {
+  max-width: 106px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.25;
+}
+#results td:last-child .individual {
+  color: #bd2034;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px;
+}
+#results td:last-child .individual svg {
+  width: 17px;
+  height: 17px;
+}
+#results tr:has(.individual) td:nth-last-child(2) button {
+  border: 1px solid var(--accent);
+  padding: 6px 12px;
+  color: #b9202d;
+  font-size: 12px;
+}
+.pdf-view button.print-service {
+  width: auto;
+  font-size: 13px;
+  color: var(--secondary);
+  text-decoration: underline;
 }

@@ -158,7 +158,7 @@ test("Painel expõe somente KM inicial válido e preserva restrição do motoris
     assert.equal(c.driver, "Restrito");
   }
 });
-test("Painel institucional inclui apenas nome de guerra do último envio por viatura e dia", async () => {
+test("Painel institucional inclui nome de guerra por serviço e restringe os demais campos", async () => {
   const { project } = await import("../apps/sheets/panel.js");
   const rows = [45292.25, 45292.75, 45293].map((n, i) => {
     const c = [...row];
@@ -170,6 +170,10 @@ test("Painel institucional inclui apenas nome de guerra do último envio por via
   const source = snapshot([header, ...rows], hash);
   assert.equal(project(source).data.officers, undefined);
   const data = project(source, { dailyOfficers: true }).data;
-  assert.deepEqual(data.officers, { "L-3": "Silva", "L-4": "Lima" });
-  assert.doesNotMatch(JSON.stringify(data), /Anterior|CI_PRIVADA/);
+  assert.deepEqual(data.officers, {
+    "L-2": "Anterior",
+    "L-3": "Silva",
+    "L-4": "Lima",
+  });
+  assert.doesNotMatch(JSON.stringify(data), /CI_PRIVADA/);
 });

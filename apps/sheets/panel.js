@@ -1,3 +1,4 @@
+import { services } from "../../packages/core/services.js";
 import { candidates } from "./curation.js";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
@@ -9,17 +10,8 @@ export function project(
   { dailyOfficers = false } = {},
 ) {
   const officers = {};
-  if (dailyOfficers) {
-    const latest = new Map();
-    for (const c of db.checks) {
-      const day = new Date(Date.parse(c.date) - 4 * 3600000)
-        .toISOString()
-        .slice(0, 10);
-      const key = day + "/" + c.prefix;
-      if (!latest.has(key) || latest.get(key).date < c.date) latest.set(key, c);
-    }
-    for (const c of latest.values()) if (c.driver) officers[c.id] = c.driver;
-  }
+  if (dailyOfficers)
+    for (const c of db.checks) if (c.driver) officers[c.id] = c.driver;
   const checks = db.checks.map(
     ({ id, prefix, date, kmInitial, shift, issue, source }) => ({
       id,
@@ -128,4 +120,21 @@ export async function panel(read) {
   await once(server, "listening");
   const host = "127.0.0.1:" + server.address().port;
   return { server, url: "http://" + host + "/#" + token };
+}
+
+export function reportRecords({ db }, { date, id, sent }) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+  const rows = services(db.checks, date);
+  return rows
+    .filter(
+      ({ check }) => id === null || (check.id === id && check.date === sent),
+    )
+    .map(({ check, ...km }) => ({
+      ...km,
+      id: check.id,
+      date: check.date,
+      prefix: check.prefix,
+      kmInitial: check.kmInitial,
+      answers: Object.entries(check.original),
+    }));
 }

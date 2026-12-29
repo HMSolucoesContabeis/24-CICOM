@@ -7,7 +7,6 @@ for (const target of ["demo", "gas", "sheets", "panel", "panel-sheets"]) {
   mkdirSync(dir, { recursive: true });
   const bundle = await build({
     entryPoints: ["apps/web/main.js"],
-    external: ["html2canvas", "dompurify", "canvg"],
     bundle: true,
     write: false,
     minify: true,
@@ -16,7 +15,7 @@ for (const target of ["demo", "gas", "sheets", "panel", "panel-sheets"]) {
       DEMO: String(demo),
       SHEETS: String(target.endsWith("sheets")),
     },
-    loader: { ".woff2": "dataurl" },
+    loader: { ".pdf": "binary", ".woff2": "dataurl" },
     outdir: dir,
   });
   const [js, css] = bundle.outputFiles;
@@ -49,5 +48,5 @@ await build({
   entryPoints: ["apps/access/style.css"],
   outfile: "dist/access/style.css",
   bundle: true,
-  loader: { ".woff2": "dataurl" },
+  loader: { ".pdf": "binary", ".woff2": "dataurl" },
 });
