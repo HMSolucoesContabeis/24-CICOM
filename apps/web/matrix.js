@@ -1,3 +1,4 @@
+import { shortShift } from "./shift.js";
 import { PDFDocument, StandardFonts, rgb, PDFString } from "pdf-lib";
 import template from "./matriz.pdf";
 
@@ -43,8 +44,7 @@ const status = (s) =>
     : ["com alteracao", "com alteracoes", "careca"].includes(norm(s))
       ? "bad"
       : null;
-const color = rgb(0.07, 0.18, 0.31),
-  red = rgb(0.71, 0.09, 0.14),
+const color = rgb(0, 0, 0),
   light = rgb(0.85, 0.89, 0.93);
 export async function vehiclePDF(r) {
   const source = await PDFDocument.load(template.slice());
@@ -68,15 +68,7 @@ export async function vehiclePDF(r) {
       )
       .join("");
   let page = doc.getPage(0);
-  function put(
-    value,
-    x,
-    y,
-    size = 9,
-    font = regular,
-    ink = color,
-    width = 550,
-  ) {
+  function put(value, x, y, size = 9, font = bold, ink = color, width = 550) {
     let text = clean(value).replace(/\n/g, " ");
     size = Math.max(
       6,
@@ -95,16 +87,18 @@ export async function vehiclePDF(r) {
     who = [val(4), val(5)].filter(Boolean).join(" ");
   put(date.split(",")[0], 31, 138, 10, bold);
   put(r.prefix, 167, 138, 10, bold);
-  put(val(2), 440, 138, 9, bold, color, 124);
+  put(shortShift(val(2)), 440, 138, 10, bold, color, 124);
+  put(who, 303, 191, 10, bold, color, 125);
+  put(val(3), 440, 191, 10, bold, color, 124);
   put(km(r.kmInitial), 303, 165, 10, bold);
-  put(km(r.kmFinal), 440, 165, 10, bold, r.inconsistent ? red : color);
+  put(km(r.kmFinal), 440, 165, 10, bold, color);
   put(
     r.inconsistent ? "Inconsistente" : km(r.distance),
     31,
     191,
     10,
     bold,
-    r.inconsistent ? red : color,
+    color,
   );
   put(val(7), 105, 245, 8, bold, color, 92);
   const fuel = { vazio: 0, "1/4": 2, "1/2": 4, "3/4": 6, full: 8, cheio: 8 }[
@@ -123,7 +117,7 @@ export async function vehiclePDF(r) {
       if (!item) return;
       const states = [item].flat().map((n) => status(val(n)));
       const y = (i < 5 ? 434 : 515) + (i < 5 ? i : i - 5) * 13.46;
-      if (states.includes("bad")) put("X", 178 + 181.4 * col, y, 9, bold, red);
+      if (states.includes("bad")) put("X", 178 + 181.4 * col, y, 9, bold);
       else if (states.every((v) => v === "ok"))
         put("X", 141.4 + 181.4 * col, y, 8, bold);
     });
@@ -132,19 +126,14 @@ export async function vehiclePDF(r) {
     [57, 244, 334],
     [55, 367, 313],
   ])
-    if (status(val(n)) === "bad") put("!", x, y, 10, bold, red);
+    if (status(val(n)) === "bad") put("!", x, y, 10, bold);
   const defects = r.answers.flatMap(([key], i) =>
     i >= 8 && i <= 64 && !notes.includes(i) && status(val(i)) === "bad"
       ? [key.match(/\[(.*?)\]/)?.[1] || key.slice(5)]
       : [],
   );
   put(
-    "Envio: " +
-      date +
-      " · Manaus    |    " +
-      r.id +
-      "    |    Responsável pelo envio: " +
-      who,
+    "Envio: " + date + " · Manaus    |    " + r.id,
     31,
     639,
     9,
@@ -157,8 +146,8 @@ export async function vehiclePDF(r) {
     31,
     654,
     8,
-    regular,
-    defects.length ? red : color,
+    bold,
+    color,
     530,
   );
   put(
@@ -169,7 +158,7 @@ export async function vehiclePDF(r) {
     31,
     669,
     8,
-    regular,
+    bold,
     color,
     530,
   );
@@ -187,13 +176,13 @@ export async function vehiclePDF(r) {
     698,
     8,
   );
-  function wrap(text, w) {
+  function wrap(text, w, font = regular) {
     const lines = [];
     for (const para of clean(text).split("\n")) {
       let line = "",
         len = 0;
       for (const c of para) {
-        const size = regular.widthOfTextAtSize(c, 9);
+        const size = font.widthOfTextAtSize(c, 9);
         if (len + size > w) {
           lines.push(line);
           line = "";
@@ -243,7 +232,7 @@ export async function vehiclePDF(r) {
         ][notes.indexOf(i)] + " · observações"
       : label;
     const left = wrap(key, 250),
-      right = wrap(value, 267);
+      right = wrap(value, 267, bold);
     const links =
       i >= 65 && i <= 69
         ? value.match(/https:\/\/drive\.google\.com\/[^\s,]+/g) || []
@@ -259,15 +248,7 @@ export async function vehiclePDF(r) {
           thickness: 0.55,
         });
       put(left[line] || "", 30, top + 11, 9, regular, color, 252);
-      put(
-        right[line] || "",
-        292,
-        top + 11,
-        9,
-        regular,
-        status(value) === "bad" ? red : color,
-        270,
-      );
+      put(right[line] || "", 292, top + 11, 9, bold, color, 270);
       top += 14;
     }
     for (const url of links) {

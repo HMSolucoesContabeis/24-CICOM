@@ -1,3 +1,4 @@
+import { shortShift } from "../apps/web/shift.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -109,7 +110,8 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
             Array.from({ length: 73 }, (_, i) => [
               String(i + 1).padStart(2, "0") + " · Campo " + i,
               {
-                2: "2º turno",
+                2: "2º TURNO ORDINÁRIO - ESCALA 2X2",
+                3: "00123456",
                 4: "CB",
                 5: "Silva",
                 7: "1/2",
@@ -234,4 +236,12 @@ test("PDF exige correspondência de envio e mantém os campos repetidos", () => 
   assert.deepEqual(reportRecords({ db }, { ...cmd, sent: checks[9].date }), []);
   assert.deepEqual(reportRecords({ db }, { ...cmd, date: "2025-12-26" }), []);
   assert.equal(reportRecords({ db }, cmd)[0].answers.length, 2);
+});
+
+test("Turno curto preserva a escala ou o intervalo informado", () => {
+  assert.equal(shortShift("1º turno - 12 X 24"), "12x24");
+  assert.equal(shortShift("2º TURNO ORDINÁRIO - ESCALA 2X2"), "2x2");
+  assert.equal(shortShift("2º TURNO - SEG - 15h às 23h"), "15h às 23h");
+  assert.equal(shortShift("07:30 às 15:00"), "07h30 às 15h");
+  assert.equal(shortShift("Extra"), "Extra");
 });
