@@ -2479,6 +2479,17 @@ dialog .individual svg {
   height: 38px;
   width: auto;
 }
+.daily .km-warning {
+  color: #aa2031;
+  background: #fff1f2;
+  padding: 3px 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.daily th {
+  white-space: normal;
+  line-height: 1.25;
+}
 .daily td.officer,
 .daily th:nth-child(2) {
   text-align: left;
@@ -2528,8 +2539,8 @@ dialog .individual {
   .daily th {
     padding: 2px 4px;
   }
-  .daily tr > :nth-child(5),
-  .daily tr > :nth-child(6) {
+  .daily tr > :nth-child(7),
+  .daily tr > :nth-child(8) {
     display: none;
   }
   .day-head {

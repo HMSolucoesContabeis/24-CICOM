@@ -10,9 +10,16 @@ export function selectDay(value) {
   page = 0;
 }
 export function dailyVehicles(db, date) {
-  const groups = new Map();
+  const groups = new Map(),
+    next = new Map();
   for (const c of db.checks) {
-    if (day(c.date) !== date) continue;
+    const sentDay = day(c.date);
+    if (sentDay > date) {
+      const first = next.get(c.prefix);
+      if (!first || c.date < first.date) next.set(c.prefix, c);
+      continue;
+    }
+    if (sentDay !== date) continue;
     if (!groups.has(c.prefix))
       groups.set(c.prefix, {
         prefix: c.prefix,
@@ -32,12 +39,31 @@ export function dailyVehicles(db, date) {
     )
       groups.get(p.prefix)?.pending.push(p);
   const rows = [...groups.values()];
-  for (const r of rows) r.checks.sort((a, b) => b.date.localeCompare(a.date));
+  for (const r of rows) {
+    r.checks.sort((a, b) => b.date.localeCompare(a.date));
+    const initial = r.checks[0].kmInitial;
+    const first = next.get(r.prefix);
+    r.kmFinal = Number.isSafeInteger(first?.kmInitial) ? first.kmInitial : null;
+    r.kmDate = first ? day(first.date) : null;
+    const delta =
+      r.kmFinal !== null && Number.isSafeInteger(initial)
+        ? r.kmFinal - initial
+        : null;
+    r.inconsistent = delta !== null && delta < 0;
+    r.distance = r.inconsistent ? null : delta;
+  }
   return rows.sort((a, b) => b.checks[0].date.localeCompare(a.checks[0].date));
 }
 const br = (d) => d.split("-").reverse().join("/");
-const km = (c) =>
-  Number.isSafeInteger(c.kmInitial) ? c.kmInitial.toLocaleString("pt-BR") : "—";
+const formatKm = (value) =>
+  Number.isSafeInteger(value) ? value.toLocaleString("pt-BR") : "—";
+const km = (c) => formatKm(c.kmInitial);
+function mileageCells(r) {
+  const source = r.kmDate
+    ? "Primeiro checklist de " + br(r.kmDate)
+    : "Sem checklist posterior";
+  return `<td title="${source}">${formatKm(r.kmFinal)}</td><td>${r.inconsistent ? '<span class="km-warning" title="KM final inferior ao KM inicial">Inconsistente</span>' : formatKm(r.distance)}</td>`;
+}
 const time = (c) => stamp(c.date).slice(-5);
 export const pdfButton = (prefix, date, label = "") =>
   `<button class="individual" data-individual="${esc(prefix)}" data-date="${date}" title="Visualizar PDF" aria-label="Visualizar PDF de ${esc(prefix)} em ${br(date)}">${icon("file-down")}${label}</button>`;
@@ -53,11 +79,11 @@ export function dailyCard(db) {
   return `<section class="daily"><div class="day-head"><h2>Viaturas do dia</h2><div>${arrow(false, 'data-step="-1"', date <= "2000-01-01", "Dia anterior")}<input type="date" id="fleet-day" min="2000-01-01" max="${today}" value="${date}" aria-label="Data dos envios em Manaus">${arrow(true, 'data-step="1"', date >= today, "Próximo dia")}</div></div>
  ${
    count
-     ? `<div class="day-scroll"><table><thead><tr>${["Viatura", "Policial", "Último envio", "KM inicial", "Checklists", "Relatos", "PDF"].map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${rows
+     ? `<div class="day-scroll"><table><thead><tr>${["Viatura", "Policial", "Último envio", "KM inicial", "KM final", "KM rodados", "Checklists", "Relatos", "PDF"].map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${rows
          .slice(page * 8, page * 8 + 8)
          .map(
            (r) =>
-             `<tr><td><button data-vehicle="${esc(r.prefix)}" data-date="${date}">${esc(r.prefix)}</button></td><td class="officer">${esc(db.officers?.[r.checks[0].id] || "—")}</td><td>${time(r.checks[0])}</td><td>${km(r.checks[0])}</td><td>${r.checks.length}</td><td>${r.faults.length}</td><td>${pdfButton(r.prefix, date)}</td></tr>`,
+             `<tr><td><button data-vehicle="${esc(r.prefix)}" data-date="${date}">${esc(r.prefix)}</button></td><td class="officer">${esc(db.officers?.[r.checks[0].id] || "—")}</td><td>${time(r.checks[0])}</td><td>${km(r.checks[0])}</td>${mileageCells(r)}<td>${r.checks.length}</td><td>${r.faults.length}</td><td>${pdfButton(r.prefix, date)}</td></tr>`,
          )
          .join("")}</tbody></table></div>`
      : '<p class="empty">Nenhum checklist incluído neste dia.</p>'

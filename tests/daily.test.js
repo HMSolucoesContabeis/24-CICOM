@@ -45,6 +45,34 @@ const data = {
   updated: date,
   summary: { total: 11, aptas: 11, revisar: 0, relatos: 1 },
 };
+test("KM histórico usa o primeiro envio posterior da mesma viatura mesmo após lacunas", () => {
+  const db = {
+    checks: [
+      checks[0],
+      { ...checks[9], kmInitial: 84300 },
+      checks[1],
+      { ...checks[10], prefix: checks[1].prefix },
+    ],
+    faults: [],
+  };
+  const read = () => dailyVehicles(db, "2025-12-25")[0];
+  assert.equal(read().kmFinal, null);
+  assert.equal(read().distance, null);
+  db.checks.push(
+    { ...checks[0], date: "2025-12-29T15:00:00.000Z", kmInitial: 84600 },
+    { ...checks[0], date: "2025-12-28T13:00:00.000Z", kmInitial: 84500 },
+    { ...checks[0], date: "2025-12-28T12:00:00.000Z", kmInitial: 84450 },
+  );
+  assert.equal(read().kmDate, "2025-12-28");
+  assert.equal(read().distance, 150);
+  db.checks.push({ ...checks[10], kmInitial: null });
+  assert.equal(read().kmFinal, null);
+  db.checks.at(-1).kmInitial = 84299;
+  assert.equal(read().inconsistent, true);
+  assert.equal(read().distance, null);
+  db.checks.at(-1).kmInitial = 84300;
+  assert.equal(read().distance, 0);
+});
 test("Dia da viatura respeita a meia-noite de Manaus", () => {
   const rows = dailyVehicles(data, "2025-12-25");
   assert.equal(rows.length, 9);
@@ -94,6 +122,25 @@ test("Painel diário pagina e baixa PDF e ZIP por dia", async (t) => {
     "Silva & Lima",
   );
   assert.equal(await p.locator(".daily td.officer").nth(1).textContent(), "—");
+  const kmCells = p.locator(
+    ".daily tbody tr:first-child td:nth-child(5),.daily tbody tr:first-child td:nth-child(6)",
+  );
+  assert.deepEqual(await kmCells.allTextContents(), ["84.230", "0"]);
+  assert.equal(
+    await p
+      .locator(".daily tbody tr:nth-child(2) td:nth-child(5)")
+      .textContent(),
+    "—",
+  );
+  const later = { ...checks[10], kmInitial: 84000 };
+  data.checks = data.checks.map((c) => (c.id === later.id ? later : c));
+  await p.click("#reload");
+  await p.waitForSelector(".daily .km-warning");
+  assert.equal(await p.inputValue("#fleet-day"), "2025-12-25");
+  assert.deepEqual(await kmCells.allTextContents(), [
+    "84.000",
+    "Inconsistente",
+  ]);
   await p.setViewportSize({ width: 390, height: 844 });
   assert(
     await p
