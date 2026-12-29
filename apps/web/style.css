@@ -2668,3 +2668,15 @@ dialog.pdf-view[open] {
 .access-review [data-access="deny"] {
   color: #ad2334;
 }
+.access-review strong {
+  font-size: 12px;
+  color: var(--secondary);
+  font-weight: 500;
+}
+.access-review .role-action {
+  border: 1px solid var(--border);
+  color: var(--secondary);
+}
+.access-review .role-action:hover {
+  background: var(--background);
+}

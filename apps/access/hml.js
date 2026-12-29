@@ -601,7 +601,7 @@ export function staging(
             if (
               typeof target !== "string" ||
               typeof email !== "string" ||
-              !["approve", "deny"].includes(decision)
+              !["approve", "deny", "promote", "demote"].includes(decision)
             )
               return reply(400, { error: denied });
             const result = await reviewAccess({ id: target, email, decision });
@@ -641,8 +641,11 @@ export function staging(
           }
           if (runtime.host && runtime.emailAccess) {
             const access = await reviewAccess(null).catch(() => null);
-            if (Array.isArray(access?.pending))
+            if (Array.isArray(access?.pending)) {
               snapshot.data.accessRequests = access.pending;
+              snapshot.data.members = access.members;
+              snapshot.data.owner = access.owner === true;
+            }
           }
           snapshot.user.name = s.name;
           return reply(200, snapshot);

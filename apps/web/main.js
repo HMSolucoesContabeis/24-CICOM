@@ -62,7 +62,7 @@ if (
   SHEETS &&
   Number.isInteger(history.state?.page) &&
   history.state.page >= 0 &&
-  history.state.page <= 6
+  history.state.page <= 7
 )
   page = history.state.page;
 const groups = { 0: "Painel", 1: "Operação", 4: "Administração" };
@@ -80,7 +80,7 @@ function shell() {
   $("header").innerHTML =
     `<div class="rail-head"><div class="brand"><b>24ª CICOM</b><small>Polícia Militar do Amazonas</small></div><button aria-label="Menu" id="menu">${icon("menu")}</button></div><div class="system">Monitoramento da frota</div><div class="mode">${PRIVATE ? (SHEETS ? "" : "DADOS FICTÍCIOS") : DEMO ? "DEMONSTRAÇÃO — DADOS FICTÍCIOS" : SHEETS ? "CONSULTA LOCAL" : "PRODUÇÃO"}</div>${user ? `${bell()}<button id="profile" aria-label="Menu do usuário">${icon("user-round")}<span>${esc(user.name)}</span>${icon("chevron-down")}</button>` : ""}`;
   $("aside").innerHTML =
-    `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i || (page === 6 && i === 3) ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 5 && db?.accessRequests?.length ? `<b>${db.accessRequests.length}</b>` : ""}${i === 3 && db ? `<b>${SHEETS ? pendingCount(db) : pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : loading ? "Carregando…" : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
+    `<nav>${pages.map((p, i) => `${groups[i] ? `<div class="group">${groups[i]}</div>` : ""}<button title="${p}" data-go="${i}" ${page === i || (page === 6 && i === 3) ? 'aria-current="page"' : ""}>${icon(symbols[i])}<span>${p}</span>${i === 3 && db ? `<b>${SHEETS ? pendingCount(db) : pending().length + activeTasks(db).length}</b>` : ""}</button>`).join("")}${db?.accessRequests ? `<button title="Usuários" data-go="7" ${page === 7 ? 'aria-current="page"' : ""}>${icon("users")}<span>Usuários</span>${db.accessRequests.length ? `<b>${db.accessRequests.length}</b>` : ""}</button>` : ""}</nav><footer>${icon("radio")}<span>${db ? (DEMO ? "Modo local" : "Conectado") : loading ? "Carregando…" : "Sem conexão"}<small>Horário de Manaus</small></span></footer>`;
   icons();
 }
 function navigate(i, f = {}) {
@@ -409,22 +409,36 @@ function results() {
       ]),
     );
 }
+const roleLabels = {
+  owner: "Responsável",
+  admin: "Administrador",
+  user: "Usuário",
+};
 function accessPanel() {
   if (!db.accessRequests) return "";
   return `<section class="access-review"><h2>Solicitações de acesso (${db.accessRequests.length})</h2>
- ${db.accessRequests.map((r) => `<div><span>${esc(r.email)}<small>Confirmado em ${fullStamp(r.date)}</small></span><button data-access="deny" data-target="${esc(r.id)}">Recusar</button><button class="primary" data-access="approve" data-target="${esc(r.id)}">Aprovar</button></div>`).join("") || '<p class="empty">Nenhuma solicitação pendente.</p>'}</section>`;
+ ${db.accessRequests.map((r) => `<div><span>${esc(r.email)}<small>Confirmado em ${fullStamp(r.date)}</small></span><button data-access="deny" data-target="${esc(r.id)}">Recusar</button><button class="primary" data-access="approve" data-target="${esc(r.id)}">Aprovar</button></div>`).join("") || '<p class="empty">Nenhuma solicitação pendente.</p>'}</section>
+ <section class="access-review"><h2>Usuários autorizados (${db.members?.length || 0})</h2>
+ ${(db.members || [])
+   .map((r) => {
+     const admin = r.role === "admin";
+     return `<div><span>${esc(r.email)}<small>Acesso desde ${fullStamp(r.date)}</small></span><strong>${roleLabels[r.role]}</strong>${db.owner && r.role !== "owner" ? `<button class="role-action" data-access="${admin ? "demote" : "promote"}" data-target="${esc(r.id)}">${admin ? "Remover função de administrador" : "Tornar administrador"}</button>` : ""}</div>`;
+   })
+   .join("")}</section>`;
 }
 function render() {
+  if (page === 7 && !db.accessRequests) page = 0;
   shell();
   main.innerHTML =
-    `<div class="heading"><h1>${page === 6 ? "Pendências" : pages[page]}</h1>${page === 0 || page === 6 ? `<span>${icon("calendar-days")}${new Date().toLocaleDateString("pt-BR", { dateStyle: "long", timeZone: "America/Manaus" })}</span><button id="reload" aria-label="Atualizar">${icon("refresh-cw")}</button>` : ""}</div>` +
-    (page === 6
-      ? queuePanel(db, filters)
-      : page === 0
-        ? dashboard(db, period, goal)
-        : page === 5
-          ? `${accessPanel()}<section class="settings"><h2>Ambiente</h2>${details(
-              [
+    `<div class="heading"><h1>${page === 7 ? "Usuários" : page === 6 ? "Pendências" : pages[page]}</h1>${page === 0 || page === 6 || page === 7 ? `<span>${icon("calendar-days")}${new Date().toLocaleDateString("pt-BR", { dateStyle: "long", timeZone: "America/Manaus" })}</span><button id="reload" aria-label="Atualizar">${icon("refresh-cw")}</button>` : ""}</div>` +
+    (page === 7
+      ? accessPanel()
+      : page === 6
+        ? queuePanel(db, filters)
+        : page === 0
+          ? dashboard(db, period, goal)
+          : page === 5
+            ? `<section class="settings"><h2>Ambiente</h2>${details([
                 ["Unidade", "24ª CICOM • PMAM"],
                 PRIVATE
                   ? [
@@ -456,11 +470,10 @@ function render() {
                       ? "Somente neste navegador"
                       : "Institucional",
                 ],
-              ],
-            )}<!--LOCAL_DOWNLOAD--></section>${PRIVATE ? "" : preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
-          : page === 3
-            ? activityPanel(db, filters)
-            : list());
+              ])}<!--LOCAL_DOWNLOAD--></section>${PRIVATE ? "" : preferences(alerts, user.role)}<section><h2>Histórico de auditoria</h2>${timeline(db.log)}</section>`
+            : page === 3
+              ? activityPanel(db, filters)
+              : list());
   if (page === 3 || page === 6) refreshActivity();
   if ($("#filters")) results();
   icons();
@@ -648,7 +661,8 @@ function detail(r, type, back, reportDate) {
 let loading = false;
 function showLoading() {
   shell();
-  const title = page === 6 ? "Pendências" : pages[page];
+  const title =
+    page === 7 ? "Usuários" : page === 6 ? "Pendências" : pages[page];
   main.setAttribute("aria-busy", "true");
   $("#load-status").textContent = "Carregando " + title;
   main.innerHTML = skeleton(page, title);
@@ -721,28 +735,53 @@ document.addEventListener("click", (e) => {
     db.accessRequests &&
     (b.dataset.access || b.dataset.acceptAccess)
   ) {
-    const item = db.accessRequests.find((r) => r.id === b.dataset.target);
-    if (!item) return;
     const decision = b.dataset.access || b.dataset.acceptAccess;
-    const approve = decision === "approve";
+    const roleChange = decision === "promote" || decision === "demote";
+    if (roleChange && !db.owner) return;
+    const item = (roleChange ? db.members : db.accessRequests)?.find(
+      (r) => r.id === b.dataset.target,
+    );
+    if (!item || item.role === "owner") return;
+    const [title, message, done] = {
+      approve: [
+        "Aprovar acesso",
+        "Poderá acessar os dados da frota.",
+        "Acesso aprovado",
+      ],
+      deny: [
+        "Recusar acesso",
+        "Continuará sem acesso à frota.",
+        "Acesso recusado",
+      ],
+      promote: [
+        "Tornar administrador",
+        "Poderá aprovar e recusar novos cadastros. Só o responsável pode nomear administradores.",
+        "Administrador nomeado",
+      ],
+      demote: [
+        "Remover função de administrador",
+        "Continuará com acesso à frota e perderá a permissão de analisar cadastros.",
+        "Função de administrador removida",
+      ],
+    }[decision];
     if (b.dataset.access) {
       modal(
-        approve ? "Aprovar acesso" : "Recusar acesso",
-        `<p>${approve ? "Permitir que" : "Impedir que"} <strong>${esc(item.email)}</strong> acesse os dados da frota?</p><button class="primary" data-accept-access="${decision}" data-target="${esc(item.id)}">${approve ? "Confirmar aprovação" : "Confirmar recusa"}</button>`,
+        title,
+        `<p><strong>${esc(item.email)}</strong></p><p>${message}</p><button class="primary" data-accept-access="${decision}" data-target="${esc(item.id)}">Confirmar</button>`,
       );
       return;
     }
     b.disabled = true;
     request({ action: "access", id: item.id, email: item.email, decision })
-      .then(({ pending }) => {
+      .then(({ pending, members, owner }) => {
         if (!db || !Array.isArray(pending)) return;
         db.accessRequests = pending;
+        db.members = members;
+        db.owner = owner === true;
         if (dialog.contains(b)) dialog.close();
         render();
         clearTimeout(timer);
-        $("#toast").textContent = approve
-          ? "Acesso aprovado"
-          : "Acesso recusado";
+        $("#toast").textContent = done;
         timer = setTimeout(() => ($("#toast").textContent = ""), 3500);
       })
       .catch(() => {
@@ -970,7 +1009,7 @@ load();
 if (SHEETS)
   setInterval(() => {
     if (
-      (page === 0 || page === 6) &&
+      (page === 0 || page === 6 || page === 7) &&
       !document.querySelector("dialog[open]") &&
       !document.hidden
     )

@@ -16,7 +16,7 @@ function overview() {
  </div>`;
 }
 function table(page) {
-  const count = [0, 8, 8, 5, 6, 0, 5][page];
+  const count = [0, 8, 8, 5, 6, 0, 5, 3][page];
   const fields = Array.from({ length: count }, (_, i) =>
     line(i === 0 ? "key" : i === count - 1 ? "action" : ""),
   ).join("");
